@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shady Acres Ventures LLC</title>
-<meta name="claude:search" content="Company website for Shady Acres Ventures LLC, a small Indiana company that makes GR Fuel Log, an E85 blend calculator and fuel-log web app. The page describes the product, lists company details and contact information, and links to a privacy policy. Dark fuel-pump-display styling with amber accents.">
+<meta name="claude:search" content="Company website for Shady Acres Ventures LLC, a small Indiana company that makes GR Fuel Log, an E85 blend calculator and fuel-log web app, and the LUNARA Moon Lamp, and runs a small solar-powered Bitcoin miner. The page describes each, lists company details and contact information, and links to a privacy policy. Dark fuel-pump-display styling with amber accents.">
 <meta name="description" content="Shady Acres Ventures LLC is an Indiana company in Evansville that makes GR Fuel Log, an E85 blend and fuel-log app for flex-fuel drivers and tuning shops.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f0c000'/%3E%3Cpath d='M21 10.5c-1.3-1.3-3-2-5-2-3 0-5 1.6-5 3.8 0 4.8 10 2.6 10 7.4 0 2.2-2.1 3.8-5.2 3.8-2.2 0-4.1-.8-5.3-2.2' fill='none' stroke='%2312171b' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,7 +20,9 @@
       Shady Acres Ventures
     </a>
     <nav aria-label="Main">
-      <a href="#products">Products</a>
+      <a href="#products">GR Fuel Log</a>
+      <a href="#lunara">Lunara</a>
+      <a href="#solar">Solar miner</a>
       <a href="#company">Company</a>
       <a href="#contact">Contact</a>
       <a href="privacy.html">Privacy</a>
@@ -33,7 +35,7 @@
     <div class="wrap">
       <div>
         <h1>Shady Acres Ventures LLC</h1>
-        <p>We're a small Indiana company in Evansville. We make GR Fuel Log, an app that works out E85 and gasoline blends at the pump and keeps a fill log for flex-fuel cars.</p>
+        <p>We're a small Indiana company in Evansville. We make GR Fuel Log, an app that works out E85 and gasoline blends at the pump and keeps a fill log for flex-fuel cars, and the LUNARA Moon Lamp, a lamp that lights up in the shape of tonight's Moon.</p>
         <dl class="facts">
           <div><dt>Legal name</dt><dd>Shady Acres Ventures LLC</dd></div>
           <div><dt>Organized in</dt><dd>Indiana, USA</dd></div>
@@ -64,6 +66,68 @@
         </div>
       </div>
       <a class="btn" href="https://fuel.shadyacres.my">Open GR Fuel Log</a>
+    </div>
+  </section>
+
+  <section class="band lunara" id="lunara">
+    <div class="wrap">
+      <p class="kicker">LUNARA Moon Lamp</p>
+      <h2>Tonight's Moon, on your shelf.</h2>
+      <div class="split">
+        <div>
+          <p class="lede">LUNARA lights up in the same shape as the real Moon outside, night after night. It has 61 colour LEDs behind a printed Moon disc and a small screen and button on its base.</p>
+          <ul class="ticks">
+            <li>Follows the real phase through the whole 29.5-day cycle.</li>
+            <li>Glows amber when the space station is about to pass over your house.</li>
+            <li>Has its own page on your phone, with tonight's sky, tides and Moon missions. No app or account needed.</li>
+            <li>Five ways to light it, from real phase to party colours.</li>
+          </ul>
+          <div class="links">
+            <a class="btn" href="https://www.etsy.com/shop/LunaraMoonCo">Buy on Etsy</a>
+            <a class="btn ghost" href="https://www.instagram.com/lunara_moon_lamp/">Instagram @lunara_moon_lamp</a>
+            <a class="btn ghost" href="https://lunara.shadyacres.my">Lamp guide</a>
+          </div>
+        </div>
+        <div class="pics">
+          <figure><img src="img/lunara-on-shelf.jpg" width="1000" height="750" loading="lazy" alt="A finished LUNARA lamp on a wooden table showing a Third Quarter Moon, with a golf ball beside it for scale."><figcaption>A finished lamp showing that night's Third Quarter Moon. The golf ball is for scale.</figcaption></figure>
+          <figure><img src="img/lunara-dark-room.jpg" width="1000" height="750" loading="lazy" alt="The lamp's Moon disc glowing warm white in a dark room, half lit."><figcaption>The same Moon in a dark room.</figcaption></figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="solar">
+    <div class="wrap">
+      <p class="kicker amber">Solar miner</p>
+      <h2>Bitcoin mining on spare sunshine</h2>
+      <div class="split">
+        <div>
+          <p class="lede">We run a small fleet of open-source Bitcoin miners, six Bitaxe Gammas and one NerdQAxe, on rooftop solar and a Tesla Powerwall 3. A controller we wrote watches the battery and turns the miners down or off as it runs low, so the fleet runs on power the house doesn't need.</p>
+          <dl class="table">
+            <dt>Miners</dt><dd>6 Bitaxe Gamma, 1 NerdQAxe</dd>
+            <dt>Power</dt><dd>Rooftop solar and a Powerwall 3</dd>
+            <dt>Mining</dt><dd>Solo, through our own Bitcoin node</dd>
+          </dl>
+        </div>
+        <figure class="flow" aria-label="Diagram: sunlight to solar panels, to the house and battery, then the spare power to the miners.">
+          <svg viewBox="0 0 520 300" role="img" aria-labelledby="flowt"><title id="flowt">Spare solar power runs the miners</title>
+            <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f0c000"/></marker></defs>
+            <rect x="0" y="0" width="520" height="300" rx="14" fill="#12171b"/>
+            <g fill="#f0c000"><circle cx="70" cy="70" r="26"/><g stroke="#f0c000" stroke-width="4" stroke-linecap="round"><path d="M70 28v-12M70 124v-12M28 70h-12M124 70h-12M40 40l-8-8M100 100l8 8M100 40l8-8M40 100l-8 8"/></g></g>
+            <g transform="translate(175 45)"><path d="M0 50L20 0h90l-20 50z" fill="#1f3550" stroke="#5d84ad" stroke-width="2"/><path d="M37 0l-20 50M73 0l-20 50M10 25h90" stroke="#5d84ad" stroke-width="2"/></g>
+            <g transform="translate(360 30)"><path d="M0 40L50 0l50 40v50H0z" fill="#20282e" stroke="#8d979e" stroke-width="2"/><rect x="38" y="55" width="24" height="35" fill="#8d979e"/></g>
+            <g transform="translate(385 175)"><rect width="50" height="80" rx="8" fill="#20282e" stroke="#e8ece9" stroke-width="2"/><rect x="10" y="40" width="30" height="30" rx="3" fill="#4caf50"/><rect x="10" y="22" width="30" height="14" rx="3" fill="#4caf50" opacity=".5"/></g>
+            <g transform="translate(120 190)">
+              <g fill="#20282e" stroke="#f0c000" stroke-width="2"><rect x="0" y="0" width="34" height="46" rx="4"/><rect x="42" y="0" width="34" height="46" rx="4"/><rect x="84" y="0" width="34" height="46" rx="4"/><rect x="126" y="0" width="34" height="46" rx="4"/></g>
+              <g fill="#f0c000"><circle cx="17" cy="16" r="6"/><circle cx="59" cy="16" r="6"/><circle cx="101" cy="16" r="6"/><circle cx="143" cy="16" r="6"/></g>
+            </g>
+            <g stroke="#f0c000" stroke-width="3" fill="none" marker-end="url(#ah)"><path d="M130 70h38"/><path d="M290 70h62"/><path d="M410 125v42"/><path d="M380 215h-92"/></g>
+            <g font-family="Barlow,Segoe UI,sans-serif" font-size="14" fill="#c4ccd1" text-anchor="middle">
+              <text x="70" y="140">Sun</text><text x="230" y="125">Solar panels</text><text x="410" y="145" dx="40">House</text><text x="410" y="275">Powerwall</text><text x="200" y="262">Miners</text><text x="335" y="205" font-size="12" fill="#8d979e">spare power</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
     </div>
   </section>
 
