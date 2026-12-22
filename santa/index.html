@@ -12,7 +12,7 @@ addEventListener('error', function (e) { if (e.target && e.target.tagName === 'S
   <div id="bubble" class="bubble" hidden></div>
   <section class="deck" id="deck">
     <p id="note" class="note"></p>
-    <div id="banner" class="banner" role="status" aria-live="polite" hidden><b>Space hello!</b><span id="bannerText"></span></div>
+    <div id="banner" class="banner" role="status" aria-live="polite" hidden><b id="bannerTitle">Space hello!</b><span id="bannerText"></span></div>
     <div class="cards">
       <button id="santaCard" class="card" aria-pressed="false"><span class="art" id="santaArt"></span><span class="txt"><b>Santa</b><span id="s1"></span><span id="s2" class="soft"></span></span></button>
       <button id="issCard" class="card" aria-pressed="false"><span class="art" id="issArt"></span><span class="txt"><b>Space Station</b><span id="i1"></span><span id="i2" class="soft"></span></span></button>
@@ -24,6 +24,11 @@ addEventListener('error', function (e) { if (e.target && e.target.tagName === 'S
     <p class="from">Top secret</p><h2 id="ciTitle">You found Santa's secret!</h2><label for="names">Who is flying with Santa?</label>
     <input id="names" type="text" maxlength="28" placeholder="Type your names" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">
     <div><button value="ok" class="bells">Check in</button><button value="no" type="button" id="notNow" class="plain">Not now</button></div></form></dialog>
+  <dialog id="cityBox" class="checkin" aria-labelledby="cbTitle"><form>
+    <p class="from">Special delivery</p><h2 id="cbTitle">Where should Santa drop off presents?</h2><label for="city">City</label>
+    <input id="city" type="text" maxlength="60" placeholder="Type a city" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" aria-describedby="cityHelp">
+    <p id="cityHelp" class="help" role="status"></p><ul id="cityList" class="cities"></ul>
+    <div><button type="button" id="cityNo" class="plain">Not now</button></div><p class="fine">City list: GeoNames, CC BY 4.0, shortened</p></form></dialog>
   <div id="loading" class="loading"><span class="from">Finding Santa</span></div>
 </main>
 <script src="vendor/cesium/Cesium.js"></script><script src="santa_art.js"></script><script type="module" src="app.js"></script></body></html>
