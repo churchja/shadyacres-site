@@ -29,7 +29,7 @@ const vec = p => { const c = Math.cos(p.lat * D); return [c * Math.cos(p.lon * D
 const geo = v => ({ lat: Math.asin(Math.max(-1, Math.min(1, v[2]))) / D, lon: Math.atan2(v[1], v[0]) / D });
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const groundKm = (a, b) => R * Math.acos(Math.max(-1, Math.min(1, dot(vec(a), vec(b)))));
-function between(a, b, f) {                                   // along the great circle
+export function between(a, b, f) {                                   // along the great circle
   const p = vec(a), q = vec(b), w = Math.acos(Math.max(-1, Math.min(1, dot(p, q)))); if (w < 1e-6) return { lat: a.lat, lon: a.lon };
   const s = Math.sin(w), x = Math.sin((1 - f) * w) / s, y = Math.sin(f * w) / s; return geo([0, 1, 2].map(i => x * p[i] + y * q[i]));
 }
