@@ -3,8 +3,9 @@ import { play, unlock, ready } from './sounds.js';
 import { parse, find } from './cities.js';
 import { detour } from './detour.js';
 import { CREW } from './crew.js';
+import { sleigh3d, iss3d, spacewalk3d, ROOF } from './sleigh3d.js';
 const C = window.Cesium, $ = i => document.getElementById(i), q = new URLSearchParams(location.search), PREVIEW = false;
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, MIN = 60e3, HELLO_KM = 1300;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, MIN = 60e3, HELLO_KM = 1300, WALK_KM = 1500, LIFT = 88;
 $('crew').textContent = CREW;
 
 // ---------- time: the real clock, unless the mock-up controls move it
@@ -52,7 +53,7 @@ async function start() {
   const { sat, live } = await getOrbit(), d = new Date(), plan = flightPlan(d.getFullYear(), sat);
   C.Ion.defaultAccessToken = ''; // no online map service
   const w = new C.CesiumWidget('globe', { baseLayer: false, creditContainer: 'credits', msaaSamples: 4, shouldAnimate: false, scene3DOnly: true });
-  w.targetFrameRate = 40; w.resolutionScale = Math.min(devicePixelRatio || 1, 2) / (devicePixelRatio || 1); w.useBrowserRecommendedResolution = false;
+  w.targetFrameRate = 60; w.resolutionScale = Math.min(devicePixelRatio || 1, 2) / (devicePixelRatio || 1); w.useBrowserRecommendedResolution = false;
   const sc = w.scene, gl = sc.globe, cam = sc.camera, ctl = sc.screenSpaceCameraController;
   gl.enableLighting = true; gl.baseColor = C.Color.fromCssColorString('#12305c'); gl.showWaterEffect = false; sc.fog.enabled = false; sc.backgroundColor = C.Color.fromCssColorString('#0d1829'); ctl.enableTilt = false; ctl.enableLook = false; ctl.minimumZoomDistance = 2.5e6; ctl.maximumZoomDistance = 4.5e7;
   const [day, night] = await Promise.all(['img/earth-day.jpg', 'img/earth-night.jpg'].map(u => C.SingleTileImageryProvider.fromUrl(u)));
@@ -66,15 +67,18 @@ async function start() {
   const issB = bills.add({ width: 104, height: 80, scaleByDistance: far, id: 'iss' }), santaB = bills.add({ width: 150, height: 68, scaleByDistance: far, id: 'santa' });
   issB.setImage('iss', await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = 'data:image/svg+xml,' + encodeURIComponent(ISS_SVG); }));
 
+  // The 3D team takes over from the drawings once it has loaded. If it can't, the drawings simply stay.
+  let team = null, craft = null, walk = null, walked = false; spacewalk3d(sc, calm).then(m => { walk = m; }).catch(e => console.warn('3D astronauts:', e)); sleigh3d(sc, calm).then(m => { team = m; santaB.show = false; }).catch(e => console.warn('3D sleigh:', e)); iss3d(sc, calm).then(m => { craft = m; issB.show = false; }).catch(e => console.warn('3D station:', e));
+
   // ---------- camera: glides after whoever is picked; a drag hands it to the child
-  let mode = 'free', view = null;
+  let mode = 'free', view = null, glideT = 0;
   const wide = () => { const r = sc.canvas.clientWidth / sc.canvas.clientHeight; return r < 1 ? 1.95 / Math.max(r, .42) ** .72 : 1.5; };
   const heights = () => ({ santa: 7.6e6 * wide(), iss: 7.6e6 * wide(), earth: 1.32e7 * wide() });
   function follow(m) { mode = m; for (const [id, k] of [['santaCard', 'santa'], ['issCard', 'iss'], ['earthBtn', 'earth']]) $(id).setAttribute('aria-pressed', String(k === m)); if (m !== 'free') { const c = cam.positionCartographic; view = { d: C.Cartesian3.normalize(cam.positionWC, new C.Cartesian3()), h: c.height }; } }
   function glide(s, i) {
     if (mode === 'free') return; const t = mode === 'iss' ? i : s, lat = mode === 'earth' ? t.lat * .5 : Math.max(-60, Math.min(82, t.lat));
-    const want = C.Cartesian3.normalize(C.Cartesian3.fromDegrees(t.lon, lat, 0), new C.Cartesian3()), k = calm || speed > 100 ? 1 : drop && mode === 'santa' ? .07 + .2 * Math.min(1, (performance.now() - drop.t0) / 1500) : .07, H = heights()[mode] * (drop && mode === 'santa' && drop.state !== 'back' ? .62 : 1);
-    if (C.Cartesian3.dot(view.d, want) < -.98) view.d.z += .3;                       // opposite side: go round, not through
+    const want = C.Cartesian3.normalize(C.Cartesian3.fromDegrees(t.lon, lat, 0), new C.Cartesian3()), tick = Math.min(4, (performance.now() - glideT) / 25), k = calm || speed > 100 ? 1 : 1 - (1 - (drop && mode === 'santa' ? .07 + .2 * Math.min(1, (performance.now() - drop.t0) / 1500) : .07)) ** tick, H = heights()[mode] * (drop && mode === 'santa' && drop.state !== 'back' ? .62 : 1);
+    glideT = performance.now(); if (C.Cartesian3.dot(view.d, want) < -.98) view.d.z += .3;                       // opposite side: go round, not through
     C.Cartesian3.normalize(C.Cartesian3.lerp(view.d, want, k, view.d), view.d); view.h += (H - view.h) * k;
     const g = C.Cartographic.fromCartesian(C.Cartesian3.multiplyByScalar(view.d, 6.4e6, new C.Cartesian3()));
     cam.setView({ destination: C.Cartesian3.fromRadians(g.longitude, g.latitude, view.h) });
@@ -99,8 +103,8 @@ async function start() {
   $('notNow').onclick = () => box.close('no');
   box.addEventListener('close', () => { if (box.returnValue !== 'ok') return; box.returnValue = ''; const n = $('names').value.trim().replace(/\s+/g, ' '); try { n ? localStorage.crewNames = n : localStorage.removeItem('crewNames'); } catch {} if (n) greet(n); else { shown = false; text('crew', CREW); } });
 
-  // ---------- present drop-off: pick a city, and the team flies there, lands, drops presents and goes back to work
-  const cityBox = $('cityBox'), REST = 2.8, HOVER = 7.5, BACK = 5; let list = null, hits = [], drop = null, seen = [];
+  // ---------- present drop-off: pick a city, and the team flies there, lands on a roof, Santa takes the bag down the chimney, and they go back to work
+  const cityBox = $('cityBox'), REST = 2.8, HOVER = ROOF.go, BACK = 5.5, DOWN = 2.4; let list = null, hits = [], drop = null, seen = [];
   async function askCity() {
     if (box.open || cityBox.open) return; unlock(); $('city').value = ''; showCities(); $('cityClear').hidden = !marks.length; cityBox.showModal(); $('city').focus();
     if (!list) try { text('cityHelp', 'Getting the map ready...'); const r = await fetch('cities.txt'); if (!r.ok) throw 0; list = parse(await r.text()); showCities(); } catch { text('cityHelp', "The city list didn't load. Check the Wi-Fi, then try again."); }
@@ -115,7 +119,7 @@ async function start() {
   const labels = sc.primitives.add(new C.LabelCollection()), marks = [];
   function mark(c) {                                                              // a present and the city's name stay on the globe until the page is closed
     if (marks.some(m => m.c === c)) return; const position = at(c, 30);
-    marks.push({ c, b: bills.add({ position, image: BOX, imageId: 'box', width: 24, height: 24 }), l: labels.add({ position, text: c.name, font: '800 30px Archivo, Arial, sans-serif', scale: .5, style: C.LabelStyle.FILL_AND_OUTLINE, fillColor: C.Color.WHITE, outlineColor: C.Color.fromCssColorString('#0d1829'), outlineWidth: 8, horizontalOrigin: C.HorizontalOrigin.CENTER, verticalOrigin: C.VerticalOrigin.TOP, pixelOffset: new C.Cartesian2(0, 20) }) });
+    marks.push({ c, b: bills.add({ position, image: 'img/present.png', width: 24, height: 24 }), l: labels.add({ position, text: c.name, font: '800 30px Archivo, Arial, sans-serif', scale: .5, style: C.LabelStyle.FILL_AND_OUTLINE, fillColor: C.Color.WHITE, outlineColor: C.Color.fromCssColorString('#0d1829'), outlineWidth: 8, horizontalOrigin: C.HorizontalOrigin.CENTER, verticalOrigin: C.VerticalOrigin.TOP, pixelOffset: new C.Cartesian2(0, 20) }) });
     if (marks.length > 12) unmark();
   }
   function unmark() { const m = marks.shift(); bills.remove(m.b); labels.remove(m.l); }
@@ -128,18 +132,22 @@ async function start() {
     follow('santa'); unlock(); speak('santa', via.length ? `Off to ${c.name}, the long way!` : `Off to ${c.name}!`, 2400);
     for (const l of legs) { later(l.t0, () => play.bells(Math.max(1.5, l.t1 - l.t0 - (l.b === c ? 2.5 : .5)), .5)); if (l.b !== c) later(l.t1, () => speak('santa', l.b.say, REST * 1e3 - 200)); }
     later(fly - 1.7, play.hooves);                                                // the hooves are loudest 1.7 s in: just as they land
-    later(fly + 1.7, () => { play.hoho('merry'); speak('santa', 'Ho ho ho! Merry Christmas!', 3900); });
-    later(fly + 1.2, () => { mark(c); text('bannerTitle', s.phase === 'before' ? `Practice drop-off in ${c.name}!` : `Presents dropped off in ${c.name}!`); text('bannerText', s.phase === 'before' ? 'Santa knows the way now. The real trip is on Christmas Eve.' : s.phase === 'flying' ? 'No peeking until Christmas morning.' : 'Merry Christmas!'); $('banner').hidden = false; $('note').hidden = true; });
+    later(fly + ROOF.sink + .5, () => { mark(c); speak('santa', `Shhh! ${c.name} is asleep.`, 1500); });
+    later(fly + ROOF.out, () => { play.hoho('merry'); speak('santa', 'Ho ho ho! Merry Christmas!', 3600); }); later(fly + HOVER - .5, () => play.bells(3.5, .6));
+    later(fly + HOVER + .5, () => { text('bannerTitle', s.phase === 'before' ? `Practice drop-off in ${c.name}!` : `Presents dropped off in ${c.name}!`); text('bannerText', s.phase === 'before' ? 'Santa knows the way now. The real trip is on Christmas Eve.' : s.phase === 'flying' ? 'No peeking until Christmas morning.' : 'Merry Christmas!'); $('banner').hidden = false; $('note').hidden = true; });
     later(fly + HOVER + BACK, stopDrop); wordT = 0; $('banner').hidden = $('note').hidden = true;
   }
   function stopDrop() { if (!drop) return; drop.timers.forEach(clearTimeout); drop = null; gifts.forEach(g => { g.show = false; }); $('banner').hidden = true; $('note').hidden = false; helloOn = null; pathT = crumbT = wordT = 0; }
   const ease = u => .5 - .5 * Math.cos(Math.PI * u);
   function dropFrame(s) {                                                         // where the sleigh is during a drop-off
     const d = drop, t = (performance.now() - d.t0) / 1e3, leg = d.legs.find(l => t < l.t1 + REST) || d.legs.at(-1), out = Math.max(0, Math.min(1, (t - leg.t0) / (leg.t1 - leg.t0))), back = Math.max(0, Math.min(1, (t - d.fly - HOVER) / BACK)), where = u => back > 0 ? between(d.c, s, ease(Math.min(1, u))) : between(leg.a, leg.b, ease(Math.min(1, u)));
-    const u = back || out, p = where(u), q = where(u + .02), turn = ((q.lon - p.lon + 540) % 360) - 180; if (Math.abs(turn) > .01) d.east = turn > 0;
-    d.state = back > 0 ? 'back' : out < 1 ? 'fly' : leg.b === d.c ? 'land' : 'stop'; d.leg = leg; d.left = leg.km * (1 - ease(out)); d.lift = d.state === 'land' ? Math.min(1, (t - d.fly) / .5, (d.fly + HOVER - t) / .4) : d.state === 'stop' ? .16 * Math.abs(Math.sin((t - leg.t1) * 5)) : 0;
-    crumbs.forEach((k, i) => { const v = u - (i + 2) * .011; k.show = u < 1 && v > 0; if (k.show) k.position = at(where(v), 330); });
-    gifts.forEach((g, i) => { const g0 = t - d.fly - .5 - i * .42, f = Math.min(1, g0 / 1.5); g.show = d.state === 'land' && g0 > 0; if (!g.show) return; const x = (i % 2 ? 1 : -1) * (12 + 13 * Math.ceil(i / 2)); g.position = at(d.c, 30); g.pixelOffset = new C.Cartesian2(x * f + (calm ? 0 : 5 * Math.sin(g0 * 5 + i) * (1 - f)), -66 + 52 * f); });
+    const u = back || out, p = where(u), q = d.next = where(u + .02), turn = ((q.lon - p.lon + 540) % 360) - 180; if (Math.abs(turn) > .01) d.east = turn > 0;
+    d.state = back > 0 ? 'back' : out < 1 ? 'fly' : leg.b === d.c ? 'land' : 'stop'; d.climb = Math.cos(Math.PI * u); d.leg = leg; d.left = leg.km * (1 - ease(out)); d.lift = d.state === 'land' ? Math.min(1, (t - d.fly) / .5, (d.fly + HOVER - t) / .4) : d.state === 'stop' ? .16 * Math.abs(Math.sin((t - leg.t1) * 5)) : 0;
+    const far = groundKm(d.c, s) > 3000;                                          // a short hop back would squeeze the sparkles into one bar
+    crumbs.forEach((k, i) => { const v = u - (i + 2) * .011; k.show = u < 1 && v > 0 && (!back || far); if (k.show) k.position = at(where(v), 330); });
+    gifts.forEach((g, i) => { const g0 = t - d.fly - .5 - i * .42, f = Math.min(1, g0 / 1.5); g.show = d.state === 'land' && g0 > 0; if (!g.show) return; if (team) { g.show = false; return; } const x = (i % 2 ? 1 : -1) * (12 + 13 * Math.ceil(i / 2)); g.position = at(d.c, 30); g.pixelOffset = new C.Cartesian2(x * f + (calm ? 0 : 5 * Math.sin(g0 * 5 + i) * (1 - f)), -66 + 52 * f); });
+    const T = t - d.fly, land = d.state === 'land', gone = T - HOVER; d.lap = d.state === 'stop' && !calm ? Math.min(1, (t - leg.t1) / REST) : null;
+    d.roof = leg.b !== d.c || T < -2.6 ? null : { at: at(d.c, 330), grow: gone > 0 ? Math.max(0, Math.min(1, (1.5 - gone) / .7)) : Math.min(1, (T + 2.6) / 1.1), down: calm ? +land : gone > 0 ? Math.max(0, 1 - gone / 3) : Math.min(1, Math.max(0, 1 + T / DOWN)), leaving: gone > 0, t: land ? T : null };
     return p;
   }
 
@@ -160,11 +168,14 @@ async function start() {
     if (!drop && Math.abs(t - crumbT) > 4e3) { crumbT = t; crumbs.forEach((c, k) => { const u = t - (k + 1.5) * 1.6 * MIN; c.show = s.phase === 'flying' && u > plan.start; if (c.show) c.position = at(santa(plan, u), 330 + 14 * Math.sin(u / 7e4)); }); for (const p of pins) { p.b.show = p.s.t <= t; p.d.show = p.s.t > t; } }
     glide(here, i);
     const dist = C.Cartesian3.magnitude(cam.positionWC); gl.lightingFadeOutDistance = dist * .62; gl.lightingFadeInDistance = dist * 1.5; gl.nightFadeOutDistance = dist * .62; gl.nightFadeInDistance = dist * 2.6;   // same night look at every zoom
-    const km = groundKm(s, i), side = !drop && s.phase === 'flying' ? Math.max(0, 1 - km / 1500) : 0; santaB.pixelOffset = new C.Cartesian2(0, 40 * side - (drop ? 74 * drop.lift : 0)); issB.pixelOffset = new C.Cartesian2(0, -46 * side);   // meeting: one above the other
+    const km = groundKm(s, i), side = !drop && s.phase === 'flying' ? Math.max(0, 1 - km / 1500) : 0, apart = Math.max(side, walk ? .7 * Math.min(1, walk.out * 1.6) : 0); santaB.pixelOffset = new C.Cartesian2(0, 40 * side - (drop ? 74 * drop.lift : 0)); issB.pixelOffset = new C.Cartesian2(0, -46 * side);   // meeting: one above the other
+    if (team) { const fly = drop ? drop.state === 'fly' || drop.state === 'back' : s.phase === 'flying'; team.frame(sp, at(drop ? drop.next : ahead, drop || s.phase === 'flying' ? 330 : 60), { fly, side: 18 * apart, climb: drop && fly ? drop.climb : 0, hi: !!walk && walk.out > .15, lap: drop?.lap, roof: drop?.roof }); }
+    if (craft) { const n = station(sat, t + MIN) || i; craft.frame(ip, new C.Cartesian3(n.x, n.y, n.z), LIFT * apart); }
+    if (walk) { walk.frame(ip, LIFT * apart, !drop && s.phase === 'flying' && km < WALK_KM); if (walk.out > .85 && !walked) { walked = true; speak('iss', 'Hi, Santa!'); } if (!walk.out) walked = false; }   // out before the hello, back in after it
     const near = !drop && s.phase === 'flying' && km < HELLO_KM && plan.hellos.find(h => Math.abs(h.t - t) < 8 * MIN) || null;
     if (!drop && near !== helloOn) { helloOn = near; $('banner').hidden = !near; $('note').hidden = !!near; if (near) { text('bannerTitle', 'Space hello!'); const st = document.querySelector('.stamp'); st.classList.remove('hit'); void st.offsetWidth; st.classList.add('hit'); if (ready()) ring(); speak('santa', 'Hello, astronauts!'); } }
     if (near) text('bannerText', `Santa is ${mi(Math.max(km, 1))} miles from the Space Station. Wave!`);
-    if (say) { const on = performance.now() < say.until, pos = say.who === 'iss' ? ip : sp, p = on && C.SceneTransforms.worldToWindowCoordinates(sc, pos), vis = p && new C.EllipsoidalOccluder(C.Ellipsoid.WGS84, cam.positionWC).isPointVisible(pos), b = $('bubble'); b.hidden = !vis; if (vis) { text('bubble', say.words); b.style.transform = `translate(${Math.max(6, Math.min(sc.canvas.clientWidth - b.offsetWidth - 6, p.x - b.offsetWidth / 2))}px,${p.y + (side > .1 && say.who === 'santa' ? 78 : -92 - (drop && say.who === 'santa' ? 74 * drop.lift : 0))}px)`; } if (!on) { say = null; b.hidden = true; } }
+    if (say) { const on = performance.now() < say.until, pos = say.who === 'iss' ? ip : sp, p = on && C.SceneTransforms.worldToWindowCoordinates(sc, pos), vis = p && new C.EllipsoidalOccluder(C.Ellipsoid.WGS84, cam.positionWC).isPointVisible(pos), b = $('bubble'); b.hidden = !vis; if (vis) { text('bubble', say.words); const low = side > .1 && say.who === 'santa', m = say.who === 'santa' && team?.mouth, y = m ? Math.max(4, p.y - m.y - b.offsetHeight) : low ? p.y + (team ? 56 : 78) : p.y - 92 - (say.who === 'iss' ? (craft ? LIFT : 46) * apart : 0) - (drop && say.who === 'santa' ? 74 * drop.lift : 0), floor = $('banner').hidden ? 1e4 : $('banner').getBoundingClientRect().top - sc.canvas.getBoundingClientRect().top - b.offsetHeight - 6; b.style.transform = `translate(${Math.max(6, Math.min(sc.canvas.clientWidth - b.offsetWidth - 6, p.x + (m ? m.x : 0) - b.offsetWidth / 2))}px,${Math.min(y, floor)}px)`; } if (!on) { say = null; b.hidden = true; } }
     if (performance.now() - wordT > 400) { wordT = performance.now(); words(t, s, i); }
   }
   function words(t, s, i) {
@@ -175,7 +186,7 @@ async function start() {
     if (s.phase === 'before') { text('s1', 'Packing the sleigh'); text('s2', `Takes off in ${wait(plan.start - t)}`); text('note', 'The Space Station is up there right now. Does your tracker match?'); }
     else if (s.phase === 'after') { text('s1', 'Home at the North Pole'); text('s2', `${plan.stops.length} stops, all done`); text('note', 'Merry Christmas! Santa and the reindeer are having cocoa.'); }
     else { text('s1', s.next.kind === 'hello' ? 'Off to meet the Space Station!' : s.next.kind === 'pole' ? 'Flying home' : `Next stop: ${s.next.name}`); text('s2', next ? `Next space hello in ${wait(next.t - t)}` : 'All the space hellos are done'); text('note', eve ? "Santa only stops when you're asleep. Sweet dreams!" : isNow ? 'Check your ISS Tracker 2. It shows the same Space Station!' : 'This is where the Space Station will be on Christmas Eve.'); }
-    if (drop) { const n = drop.c.name, b = drop.leg?.b || drop.legs[0].b, last = b === drop.c; text('s1', drop.state === 'stop' ? `Quick stop: ${b.name}` : drop.state !== 'land' && drop.state !== 'back' ? `Flying to ${b.name}` : drop.state === 'land' ? `Dropping presents in ${n}` : 'Back to work'); text('s2', drop.state === 'stop' ? `Next: ${drop.legs[drop.legs.indexOf(drop.leg) + 1].b.name}` : drop.state !== 'land' && drop.state !== 'back' ? last ? `${mi(drop.left ?? drop.legs[0].km)} miles to go` : `On the way to ${n}` : drop.state === 'land' ? 'Watch out below!' : 'Presents delivered'); }
+    if (drop) { const n = drop.c.name, b = drop.leg?.b || drop.legs[0].b, last = b === drop.c; text('s1', drop.state === 'stop' ? `Quick stop: ${b.name}` : drop.state !== 'land' && drop.state !== 'back' ? `Flying to ${b.name}` : drop.state === 'land' ? `On a roof in ${n}` : 'Back to work'); text('s2', drop.state === 'stop' ? `Next: ${drop.legs[drop.legs.indexOf(drop.leg) + 1].b.name}` : drop.state !== 'land' && drop.state !== 'back' ? last ? `${mi(drop.left ?? drop.legs[0].km)} miles to go` : `On the way to ${n}` : drop.state === 'land' ? 'Down the chimney he goes!' : 'Presents delivered'); }
     if (practice) text('note', "Santa's practice flight! This is where the Space Station will be on Christmas Eve.");
     if (PREVIEW) text('clock', new Date(t).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }));
   }
