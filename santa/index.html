@@ -28,7 +28,7 @@ addEventListener('error', function (e) { if (e.target && e.target.tagName === 'S
     <p class="from">Special delivery</p><h2 id="cbTitle">Where should Santa drop off presents?</h2><label for="city">City</label>
     <input id="city" type="text" maxlength="60" placeholder="Type a city" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" aria-describedby="cityHelp">
     <p id="cityHelp" class="help" role="status"></p><ul id="cityList" class="cities"></ul>
-    <div><button type="button" id="cityNo" class="plain">Not now</button></div><p class="fine">City list: GeoNames, CC BY 4.0, shortened</p></form></dialog>
+    <div><button type="button" id="cityNo" class="plain">Not now</button><button type="button" id="cityClear" class="plain" hidden>Clear the cities</button></div><p class="fine">City list: GeoNames, CC BY 4.0, shortened</p></form></dialog>
   <div id="loading" class="loading"><span class="from">Finding Santa</span></div>
 </main>
 <script src="vendor/cesium/Cesium.js"></script><script src="santa_art.js"></script><script type="module" src="app.js"></script></body></html>

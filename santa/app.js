@@ -101,7 +101,7 @@ async function start() {
   // ---------- present drop-off: pick a city, and the team flies there, lands, drops presents and goes back to work
   const cityBox = $('cityBox'), HOVER = 7.5, BACK = 5; let list = null, hits = [], drop = null;
   async function askCity() {
-    if (box.open || cityBox.open) return; unlock(); $('city').value = ''; showCities(); cityBox.showModal(); $('city').focus();
+    if (box.open || cityBox.open) return; unlock(); $('city').value = ''; showCities(); $('cityClear').hidden = !marks.length; cityBox.showModal(); $('city').focus();
     if (!list) try { text('cityHelp', 'Getting the map ready...'); const r = await fetch('cities.txt'); if (!r.ok) throw 0; list = parse(await r.text()); showCities(); } catch { text('cityHelp', "The city list didn't load. Check the Wi-Fi, then try again."); }
   }
   function showCities() {
@@ -115,8 +115,10 @@ async function start() {
   function mark(c) {                                                              // a present and the city's name stay on the globe until the page is closed
     if (marks.some(m => m.c === c)) return; const position = at(c, 30);
     marks.push({ c, b: bills.add({ position, image: BOX, imageId: 'box', width: 24, height: 24 }), l: labels.add({ position, text: c.name, font: '800 30px Archivo, Arial, sans-serif', scale: .5, style: C.LabelStyle.FILL_AND_OUTLINE, fillColor: C.Color.WHITE, outlineColor: C.Color.fromCssColorString('#0d1829'), outlineWidth: 8, horizontalOrigin: C.HorizontalOrigin.CENTER, verticalOrigin: C.VerticalOrigin.TOP, pixelOffset: new C.Cartesian2(0, 20) }) });
-    if (marks.length > 12) { const m = marks.shift(); bills.remove(m.b); labels.remove(m.l); }
+    if (marks.length > 12) unmark();
   }
+  function unmark() { const m = marks.shift(); bills.remove(m.b); labels.remove(m.l); }
+  $('cityClear').onclick = () => { if (drop) stopDrop(); while (marks.length) unmark(); cityBox.close(); };
   function deliver(c) {
     cityBox.close(); if (practice) endPractice(); if (drop) stopDrop(); const t = now(), s = santa(plan, t), from = { lat: Math.min(s.lat, 89.9), lon: s.lon }, km = groundKm(from, c), fly = calm ? 2 : 5 + 4 * Math.min(1, km / 12000);
     drop = { c, from, km, fly, t0: performance.now(), east: false, timers: [], phase: s.phase }; const later = (sec, f) => drop.timers.push(setTimeout(f, sec * 1e3));
