@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0d1829"><title>Santa and the Space Station</title>
+<link rel="stylesheet" href="style.css">
+<script>window.CESIUM_BASE_URL = 'vendor/cesium/';
+// If a file is lost on the way (weak Wi-Fi), reload once by itself, then offer a button.
+function lost(){ if (document.documentElement.dataset.ready) return; try { if (!sessionStorage.again) { sessionStorage.again = 1; location.reload(); return; } } catch (e) {} document.getElementById('loading').innerHTML = "<p>Santa's signal got lost in the snow.</p><button class='bells' onclick='location.reload()'>Try again</button>"; }
+addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') setTimeout(lost, 800); }, true); setTimeout(lost, 45000);</script></head>
+<body><main class="sky">
+  <div id="globe" role="img" aria-label="A 3D Earth with Santa's sleigh and the International Space Station"></div>
+  <header><p class="from">From the North Pole</p><h1>Santa and the Space Station</h1><p class="crew">Flight crew: <b id="crew"></b></p></header>
+  <div class="stamp" aria-label="Space hellos"><span>Space<br>hellos</span><b id="count">0</b><span id="of"></span></div>
+  <div id="bubble" class="bubble" hidden></div>
+  <section class="deck" id="deck">
+    <p id="note" class="note"></p>
+    <div id="banner" class="banner" role="status" aria-live="polite" hidden><b>Space hello!</b><span id="bannerText"></span></div>
+    <div class="cards">
+      <button id="santaCard" class="card" aria-pressed="false"><span class="art" id="santaArt"></span><span class="txt"><b>Santa</b><span id="s1"></span><span id="s2" class="soft"></span></span></button>
+      <button id="issCard" class="card" aria-pressed="false"><span class="art" id="issArt"></span><span class="txt"><b>Space Station</b><span id="i1"></span><span id="i2" class="soft"></span></span></button>
+    </div>
+    <div class="row"><button id="practice" class="plain practice" hidden>Watch a practice flight</button><button id="earthBtn" class="plain" aria-pressed="false">Whole Earth</button><button id="bells" class="bells">Ring the bells</button></div>
+    <div id="credits" class="credits"></div>
+  </section>
+  <dialog id="checkin" class="checkin" aria-labelledby="ciTitle"><form method="dialog">
+    <p class="from">Top secret</p><h2 id="ciTitle">You found Santa's secret!</h2><label for="names">Who is flying with Santa?</label>
+    <input id="names" type="text" maxlength="28" placeholder="Type your names" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">
+    <div><button value="ok" class="bells">Check in</button><button value="no" type="button" id="notNow" class="plain">Not now</button></div></form></dialog>
+  <div id="loading" class="loading"><span class="from">Finding Santa</span></div>
+</main>
+<script src="vendor/cesium/Cesium.js"></script><script src="santa_art.js"></script><script type="module" src="app.js"></script></body></html>
