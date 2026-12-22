@@ -9,8 +9,8 @@ export const STOPS = [
   S('the Galapagos Islands', -.74, -90.31, 'Hello, giant tortoises!'), S('Kenya', -1.29, 36.82, 'Hello, giraffes!'), S('South Africa', -33.92, 18.42, 'Hello, penguins!'), S('Madagascar', -18.88, 47.51, 'Hello, lemurs!'),
   S('the Great Wall', 40.43, 116.57, 'What a long wall!'), S('Mount Everest', 27.99, 86.93, 'We made it to the top!'), S('Tokyo', 35.68, 139.69, 'Noodle break!'), S('Australia', -33.86, 151.21, 'Hello, kangaroos!'), S('New Zealand', -36.85, 174.76, 'Hello, sheep!')];
 const APART = 1500, LEG = 13000;                                       // km: far enough to be a trip, near enough to watch
-export function detour(from, to, seen = [], rand = Math.random) {      // `seen`: names used lately, so the next trip is different
+export function detour(from, to, seen = [], rand = Math.random, two = rand() < .6) {      // `seen`: names used lately, so the next trip is different; `two`: two stops if they fit
   const pick = (at, last, taken) => { const ok = STOPS.filter(s => !taken.includes(s) && [at, to].every(p => groundKm(p, s) > APART) && groundKm(at, s) < LEG && (!last || groundKm(s, to) < LEG)), fresh = ok.filter(s => !seen.includes(s.name)), from = fresh.length ? fresh : ok; return from[Math.floor(rand() * from.length)]; };
-  const two = rand() < .6, a = pick(from, !two, []); if (!a) return [];
+  const a = pick(from, !two, []); if (!a) return [];
   const b = two && pick(a, true, [a]); return b ? [a, b] : [a];
 }

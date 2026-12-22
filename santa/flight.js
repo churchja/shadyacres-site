@@ -25,8 +25,8 @@ const STOPS = [
   ['Florida', 28.5, -81.4], ['Peru', -12, -77], ['Chicago', 41.9, -87.6], ['Texas', 29.8, -95.4], ['Mexico City', 19.4, -99.1], ['Colorado', 39.7, -105],
   ['the Grand Canyon', 36.1, -112.1], ['Los Angeles', 34, -118.2], ['Seattle', 47.6, -122.3], ['Alaska', 61.2, -149.9], ['Hawaii', 21.3, -157.9]];
 
-const vec = p => { const c = Math.cos(p.lat * D); return [c * Math.cos(p.lon * D), c * Math.sin(p.lon * D), Math.sin(p.lat * D)]; };
-const geo = v => ({ lat: Math.asin(Math.max(-1, Math.min(1, v[2]))) / D, lon: Math.atan2(v[1], v[0]) / D });
+export const vec = p => { const c = Math.cos(p.lat * D); return [c * Math.cos(p.lon * D), c * Math.sin(p.lon * D), Math.sin(p.lat * D)]; };
+export const geo = v => ({ lat: Math.asin(Math.max(-1, Math.min(1, v[2]))) / D, lon: Math.atan2(v[1], v[0]) / D });
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const groundKm = (a, b) => R * Math.acos(Math.max(-1, Math.min(1, dot(vec(a), vec(b)))));
 export function between(a, b, f) {                                   // along the great circle

@@ -30,7 +30,7 @@ function stage(sc) {                                                            
       V.subtract(V.multiplyByScalar(u, s, a), V.multiplyByScalar(v, c, t), a); V.add(V.multiplyByScalar(v, s, up), V.multiplyByScalar(u, c, t), up);
       const depth = V.dot(V.subtract(pos, cam.positionWC, t), cam.directionWC); this.px = 2 * depth * Math.tan(cam.frustum.fovy / 2) / sc.canvas.clientHeight; this.dist = V.distance(cam.positionWC, pos);
     },
-    heading(from, to, now) { V.subtract(to, from, t); const x = V.dot(t, r), y = V.dot(t, u); return Math.hypot(x, y) < this.px * .02 ? now : Math.atan2(y / this.s, x); },
+    heading(from, to, now, tip = this.s) { V.subtract(to, from, t); const x = V.dot(t, r), y = V.dot(t, u); return Math.hypot(x, y) < this.px * .02 ? now : Math.atan2(y / tip, x); },
     put(model, pos, head, unit, dx, dy, pitch = 0, roll = 0, near = NEAR, high = 0) {              // unit = pixels per model unit; dx, dy = pixels on screen; high = units above the floor
       V.add(V.multiplyByScalar(r, Math.cos(head), f), V.multiplyByScalar(a, Math.sin(head), t), f); V.cross(up, f, l);
       C.Matrix3.setColumn(m3, 0, f, m3); C.Matrix3.setColumn(m3, 1, l, m3); C.Matrix3.setColumn(m3, 2, up, m3);
@@ -71,13 +71,13 @@ function santaOnFoot(T, v) {                                                    
 }
 
 export async function sleigh3d(sc, calm) {
-  const home = async (name, high, base, oneFront) => { const model = await load(sc, `img/${name}.glb`, 'house'), h = n => joint(model, `${name}_${n}`), all = { model, high, base, oneFront, root: joint(model, name), lit: h('lit'), chim: h('chimney'), under: h('shade'), foot: h('foot'), puffs: Array.from({ length: 12 }, (_, i) => h(`puff${i}`)) }; all.puffs.forEach(p => p.show(false)); return all; };
-  const [m, plain] = await Promise.all([load(sc, 'img/sleigh.glb', 'santa'), home('house', 3.9, -70, false)]), st = stage(sc), TILT = .56, j = n => joint(m, n); let H = plain, wanted = plain; const M = (a, b) => C.Matrix3.multiply(a, b, new C.Matrix3()), I = C.Matrix3.IDENTITY;
+  const home = async (name, high, base) => { const model = await load(sc, `img/${name}.glb`, 'house'), h = n => joint(model, `${name}_${n}`), all = { model, high, base, root: joint(model, name), lit: h('lit'), chim: h('chimney'), under: h('shade'), foot: h('foot'), puffs: Array.from({ length: 12 }, (_, i) => h(`puff${i}`)) }; all.puffs.forEach(p => p.show(false)); return all; };
+  const [m, plain] = await Promise.all([load(sc, 'img/sleigh.glb', 'santa'), home('house', 3.9, -70)]), st = stage(sc), TILT = .56, j = n => joint(m, n); let H = plain, wanted = plain; const M = (a, b) => C.Matrix3.multiply(a, b, new C.Matrix3()), I = C.Matrix3.IDENTITY;
   const herd = [0, 1, 2, 3].map(i => ({ body: j(`deer${i}`), head: j(`deer${i}_head`), legs: [0, 1, 2, 3].map(k => [j(`deer${i}_leg${k}`), j(`deer${i}_shin${k}`)]) }));
   const santa = j('santa'), head = j('santa_head'), hat = j('hat'), pom = j('pompom'), wave = j('wave'), rein = j('rein_arm'), sl = j('sleigh'), sack = j('sack'), loot = j('loot');
   const w = Object.fromEntries(['walker', 'walker_body', 'walker_head', 'walker_hat', 'walker_wave', 'walker_arm', 'walker_leg0', 'walker_leg1', 'bag_full', 'bag_empty'].map(n => [n.replace('walker_', ''), j(n)]));
   const show = (part, on) => part.show(on); show(w.walker, false);
-  let face = -2.2, go = 0, hi = 0, roll = 0, last = 0, stride = 0, side = null, lap0 = null, wy = 0, swing = 0, swingV = 0, tail = 0, tailV = 0, load3 = 1, air = null;
+  let face = -2.2, go = 0, hi = 0, roll = 0, last = 0, stride = 0, side = null, wy = 0, swing = 0, swingV = 0, tail = 0, tailV = 0, load3 = 1, air = null, faceV = 0, near = 0;
   function pose(t, dt, T, v, spent) {                                                           // go: 0 standing, 1 galloping, and everything between. T: seconds on the roof, or null
     if (calm) t = 0; stride += dt * mix(.4, 1.75, go) * TAU; const watch = T == null || calm ? 0 : soft(part(T, 1.1, 1.7)) * (1 - soft(part(T, 12.4, 13))), thud = T == null || calm ? 0 : ring(T, 0, 15, 5), ready = T == null || calm ? 0 : Math.sin(Math.PI * part(T, ROOF.go - .75, ROOF.go));
     herd.forEach((d, i) => {
@@ -110,22 +110,23 @@ export async function sleigh3d(sc, calm) {
   }
   return {
     model: m, get heading() { return face; },
-    // pos, ahead: now and a moment later; o: { fly, side (px down), climb (-1..1), hi: the astronauts are out, so pull up alongside, half turned to us, and wave harder,
-    //   lap (0..1 round a surprise stop), roof: { at, grow (0..1), down (0..1 onto the roof), t: seconds since touchdown } }
+    // pos, ahead: now and a moment later; o: { fly, side (px down), climb (-1..1), hi: the astronauts are out, so wave harder; beside: next to the station, half turned to us, rise (0..1: climbs over the roof before he sinks onto it),
+    //   path: on a trip, where the way ahead is already smooth, roof: { at, side (0 facing right, π left), grow (0..1), down (0..1 onto the roof), t: seconds since touchdown } }
     frame(pos, ahead, o) {
       const now = performance.now() / 1e3, dt = clamp(now - last, 0, .1); last = now; const R = o.roof, T = R ? R.t : null, k0 = sc.canvas; let g = 0;
-      if (!R) { side = null; H.model.show = false; } else if (side == null && R.grow > 0) { H = wanted; side = H.oneFront || Math.cos(face) < 0 ? Math.PI : 0; } const house = H.model, HIGH = H.high, BASE = H.base;
+      if (!R) { side = null; H.model.show = false; } else if (side == null && R.grow > 0) { H = wanted; side = R.side; } const house = H.model, HIGH = H.high, BASE = H.base;
       const v = side === 0 ? -1 : 1, big = k0.clientWidth > 700 && k0.clientHeight > 620 ? 1.5 : Math.min(1.12, k0.clientWidth / 340), zoom = R ? mix(1, big, soft(R.grow)) : 1;
       if (R && side != null) { st.at(R.at, TILT); house.show = R.grow > .01 && seen(sc, R.at); if (house.show) { g = roof(R, T, v, zoom); st.put(house, R.at, side, 33 * size(st.dist) * zoom, 0, BASE * zoom); } }
-      st.at(pos, TILT); m.show = seen(sc, pos); if (!m.show) return;
-      const rest = R && side != null ? side : Math.cos(face) > 0 ? -.85 : -2.29, way = o.fly && !(R && R.down > .02) ? st.heading(pos, ahead, face) : rest, want = o.hi ? (Math.cos(way) > 0 ? -.5 : -2.64) : way, before = face; let dx = 0, dy = 0;
-      if (o.lap != null && !calm) { if (lap0 == null) lap0 = face; const a = lap0 + TAU * soft(o.lap); dx = 40 * (Math.sin(a) - Math.sin(lap0)); dy = -40 * st.s * (Math.cos(a) - Math.cos(lap0)); face = turn(a); } else { lap0 = null; const f = calm ? 1 : 1 - Math.exp(-dt * (T != null ? 14 : R && R.down > .02 ? 6 : o.fly ? 4.5 : 3.2)); face = turn(face + turn(want - face) * f); }
-      const spin = turn(face - before) / Math.max(dt, .004), run = (o.fly || o.lap != null) && T == null || T != null && T > ROOF.go - .45;
-      go += ((run && !calm ? 1 : 0) - go) * (calm ? 1 : 1 - Math.exp(-dt * (T != null && !run ? 11 : 5))); hi += ((o.hi ? 1 : 0) - hi) * Math.min(1, dt * 3); roll += (clamp(-spin * .16, -.42, .42) * go - roll) * (1 - Math.exp(-dt * 5));
+      st.at(pos, TILT); const fresh = !m.show; m.show = seen(sc, pos); if (!m.show) return;
+      const rest = R && side != null ? side : Math.cos(face) > 0 ? -.85 : -2.29, way = o.fly && !(R && R.down > .45) ? st.heading(pos, ahead, face, o.path ? .75 : st.s) : rest;   // .75: on a circle he then turns at an even rate, not in fits and starts
+      near += ((o.beside ? 1 : 0) - near) * (1 - Math.exp(-dt * 1.8)); const want = way + turn((Math.cos(way) > 0 ? -.5 : -2.64) - way) * soft(near); if (fresh) { face = want; faceV = 0; } const before = face;
+      if (calm) face = want; else { const q = T != null ? 14 : o.path && o.fly ? 9 : 2.4, f = dt / 6; for (let n = 0; n < 6; n++) { faceV += (q * q * turn(want - face) - 2 * q * faceV) * f; face += faceV * f; } face = turn(face); }   // a soft spring: eases into a turn and out of it, never past it
+      const spin = turn(face - before) / Math.max(dt, .004), run = o.fly && T == null || T != null && T > ROOF.go - .45;
+      go += ((run && !calm ? 1 : 0) - go) * (calm ? 1 : 1 - Math.exp(-dt * (T != null && !run ? 11 : 5))); hi += ((o.hi ? 1 : 0) - hi) * Math.min(1, dt * 3); roll += (clamp(-spin * .24, -.46, .46) * go - roll) * (1 - Math.exp(-dt * 5));
       for (let n = 0; n < 4; n++) { const h = dt / 4; tailV += (-clamp(spin, -4, 4) * 5 - 60 * tail - 9 * tailV) * h; tail += tailV * h; swingV += (clamp(spin, -4, 4) * 9 - 70 * swing - 6 * swingV) * h; swing += swingV * h; }   // the sleigh and the hat follow late, on springs
-      pose(now, dt, T, v, R && R.leaving); const flying = +!!(o.fly || o.lap != null || R); air = air == null || calm ? flying : air + (flying - air) * (1 - Math.exp(-dt * 2.5)); const k = size(st.dist), unit = 33 * k * zoom * mix(.72, 1, air), d = R ? R.down : 0, on = soft(d), float = calm ? 0 : (1 - on) * go * 2.2 * Math.sin(now * 2.1); const him = T == null ? null : santaOnFoot(T, v), out = him && T > 3.3 && T < 11; this.mouth = R && side != null ? { x: out ? 3 * unit * v : 1 * unit * v * on, y: ((HIGH + (out ? 3.1 : 2.4)) * .85 * unit + BASE * zoom) * on + 50 * (1 - on) } : null;   // where his words go
+      pose(now, dt, T, v, R && R.leaving); const flying = +!!(o.fly || R); air = air == null || calm ? flying : air + (flying - air) * (1 - Math.exp(-dt * 2.5)); const k = size(st.dist), unit = 33 * k * zoom * mix(.72, 1, air), d = R ? R.down : 0, on = soft(d), float = calm ? 0 : (1 - on) * go * 2.2 * Math.sin(now * 2.1); const him = T == null ? null : santaOnFoot(T, v), out = him && T > 3.3 && T < 11; this.mouth = R && side != null ? { x: out ? 3 * unit * v : 1 * unit * v * on, y: ((HIGH + (out ? 3.1 : 2.4)) * .85 * unit + BASE * zoom) * on + 50 * (1 - on) } : null;   // where his words go
       const nose = calm ? 0 : .16 * o.climb * go * (1 - on) + (R && T == null ? .2 * Math.sin(Math.PI * d) * (R.leaving ? 1 : -.8) : 0);
-      st.put(m, pos, face, unit, dx * k, dy * k + mix(mix(-56, -26, air) * k - o.side + float, BASE * zoom, on), nose, calm ? 0 : roll * (1 - on), NEAR, HIGH * (R && T != null ? g || 1 : 1) * on + .08 * on + (calm ? 0 : (R && R.leaving ? 2.7 : 2.4) * Math.sin(Math.PI * d) ** 1.15));
+      st.put(m, pos, face, unit, 0, mix(mix(-56, -26, air) * k - o.side + float + 100 * (o.rise || 0), BASE * zoom, on), nose, calm ? 0 : roll * (1 - on), NEAR, HIGH * (R && T != null ? g || 1 : 1) * on + .08 * on + (calm ? 0 : (R && R.leaving ? 2.7 : 1.5) * Math.sin(Math.PI * d) ** 1.15));
     }
   };
 }
