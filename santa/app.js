@@ -1,6 +1,7 @@
 import { flightPlan, orbit, station, santa, groundKm, between, placeName, SPARE_ORBIT } from './flight.js';
 import { play, unlock, ready } from './sounds.js';
 import { parse, find } from './cities.js';
+import { detour } from './detour.js';
 import { CREW } from './crew.js';
 const C = window.Cesium, $ = i => document.getElementById(i), q = new URLSearchParams(location.search), PREVIEW = false;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, MIN = 60e3, HELLO_KM = 1300;
@@ -99,7 +100,7 @@ async function start() {
   box.addEventListener('close', () => { if (box.returnValue !== 'ok') return; box.returnValue = ''; const n = $('names').value.trim().replace(/\s+/g, ' '); try { n ? localStorage.crewNames = n : localStorage.removeItem('crewNames'); } catch {} if (n) greet(n); else { shown = false; text('crew', CREW); } });
 
   // ---------- present drop-off: pick a city, and the team flies there, lands, drops presents and goes back to work
-  const cityBox = $('cityBox'), HOVER = 7.5, BACK = 5; let list = null, hits = [], drop = null;
+  const cityBox = $('cityBox'), REST = 2.8, HOVER = 7.5, BACK = 5; let list = null, hits = [], drop = null, seen = [];
   async function askCity() {
     if (box.open || cityBox.open) return; unlock(); $('city').value = ''; showCities(); $('cityClear').hidden = !marks.length; cityBox.showModal(); $('city').focus();
     if (!list) try { text('cityHelp', 'Getting the map ready...'); const r = await fetch('cities.txt'); if (!r.ok) throw 0; list = parse(await r.text()); showCities(); } catch { text('cityHelp', "The city list didn't load. Check the Wi-Fi, then try again."); }
@@ -120,9 +121,12 @@ async function start() {
   function unmark() { const m = marks.shift(); bills.remove(m.b); labels.remove(m.l); }
   $('cityClear').onclick = () => { if (drop) stopDrop(); while (marks.length) unmark(); cityBox.close(); };
   function deliver(c) {
-    cityBox.close(); if (practice) endPractice(); if (drop) stopDrop(); const t = now(), s = santa(plan, t), from = { lat: Math.min(s.lat, 89.9), lon: s.lon }, km = groundKm(from, c), fly = calm ? 2 : 5 + 4 * Math.min(1, km / 12000);
-    drop = { c, from, km, fly, t0: performance.now(), east: false, timers: [], phase: s.phase }; const later = (sec, f) => drop.timers.push(setTimeout(f, sec * 1e3));
-    follow('santa'); unlock(); play.bells(Math.max(1.5, fly - 3), .5); speak('santa', `Off to ${c.name}!`, 2400);
+    cityBox.close(); if (practice) endPractice(); if (drop) stopDrop(); const t = now(), s = santa(plan, t), from = { lat: Math.min(s.lat, 89.9), lon: s.lon };
+    const via = calm ? [] : detour(from, c, seen), legs = []; let fly = 0; seen = [...via.map(v => v.name), ...seen].slice(0, 8);
+    [...via, c].forEach((b, i, all) => { const a = i ? all[i - 1] : from, km = groundKm(a, b), t0 = fly, t1 = t0 + (calm ? 2 : 3 + 4 * Math.min(1, km / 12000)); legs.push({ a, b, km, t0, t1 }); fly = b === c ? t1 : t1 + REST; });
+    drop = { c, legs, fly, t0: performance.now(), east: false, timers: [], phase: s.phase }; const later = (sec, f) => drop.timers.push(setTimeout(f, sec * 1e3));
+    follow('santa'); unlock(); speak('santa', via.length ? `Off to ${c.name}, the long way!` : `Off to ${c.name}!`, 2400);
+    for (const l of legs) { later(l.t0, () => play.bells(Math.max(1.5, l.t1 - l.t0 - (l.b === c ? 2.5 : .5)), .5)); if (l.b !== c) later(l.t1, () => speak('santa', l.b.say, REST * 1e3 - 200)); }
     later(fly - 1.7, play.hooves);                                                // the hooves are loudest 1.7 s in: just as they land
     later(fly + 1.7, () => { play.hoho('merry'); speak('santa', 'Ho ho ho! Merry Christmas!', 3900); });
     later(fly + 1.2, () => { mark(c); text('bannerTitle', s.phase === 'before' ? `Practice drop-off in ${c.name}!` : `Presents dropped off in ${c.name}!`); text('bannerText', s.phase === 'before' ? 'Santa knows the way now. The real trip is on Christmas Eve.' : s.phase === 'flying' ? 'No peeking until Christmas morning.' : 'Merry Christmas!'); $('banner').hidden = false; $('note').hidden = true; });
@@ -131,9 +135,9 @@ async function start() {
   function stopDrop() { if (!drop) return; drop.timers.forEach(clearTimeout); drop = null; gifts.forEach(g => { g.show = false; }); $('banner').hidden = true; $('note').hidden = false; helloOn = null; pathT = crumbT = wordT = 0; }
   const ease = u => .5 - .5 * Math.cos(Math.PI * u);
   function dropFrame(s) {                                                         // where the sleigh is during a drop-off
-    const d = drop, t = (performance.now() - d.t0) / 1e3, out = Math.min(1, t / d.fly), back = Math.max(0, Math.min(1, (t - d.fly - HOVER) / BACK)), where = u => back > 0 ? between(d.c, s, ease(Math.min(1, u))) : between(d.from, d.c, ease(Math.min(1, u)));
+    const d = drop, t = (performance.now() - d.t0) / 1e3, leg = d.legs.find(l => t < l.t1 + REST) || d.legs.at(-1), out = Math.max(0, Math.min(1, (t - leg.t0) / (leg.t1 - leg.t0))), back = Math.max(0, Math.min(1, (t - d.fly - HOVER) / BACK)), where = u => back > 0 ? between(d.c, s, ease(Math.min(1, u))) : between(leg.a, leg.b, ease(Math.min(1, u)));
     const u = back || out, p = where(u), q = where(u + .02), turn = ((q.lon - p.lon + 540) % 360) - 180; if (Math.abs(turn) > .01) d.east = turn > 0;
-    d.state = back > 0 ? 'back' : out < 1 ? 'fly' : 'land'; d.left = d.km * (1 - ease(out)); d.lift = d.state === 'land' ? Math.min(1, (t - d.fly) / .5, (d.fly + HOVER - t) / .4) : 0;
+    d.state = back > 0 ? 'back' : out < 1 ? 'fly' : leg.b === d.c ? 'land' : 'stop'; d.leg = leg; d.left = leg.km * (1 - ease(out)); d.lift = d.state === 'land' ? Math.min(1, (t - d.fly) / .5, (d.fly + HOVER - t) / .4) : d.state === 'stop' ? .16 * Math.abs(Math.sin((t - leg.t1) * 5)) : 0;
     crumbs.forEach((k, i) => { const v = u - (i + 2) * .011; k.show = u < 1 && v > 0; if (k.show) k.position = at(where(v), 330); });
     gifts.forEach((g, i) => { const g0 = t - d.fly - .5 - i * .42, f = Math.min(1, g0 / 1.5); g.show = d.state === 'land' && g0 > 0; if (!g.show) return; const x = (i % 2 ? 1 : -1) * (12 + 13 * Math.ceil(i / 2)); g.position = at(d.c, 30); g.pixelOffset = new C.Cartesian2(x * f + (calm ? 0 : 5 * Math.sin(g0 * 5 + i) * (1 - f)), -66 + 52 * f); });
     return p;
@@ -171,7 +175,7 @@ async function start() {
     if (s.phase === 'before') { text('s1', 'Packing the sleigh'); text('s2', `Takes off in ${wait(plan.start - t)}`); text('note', 'The Space Station is up there right now. Does your tracker match?'); }
     else if (s.phase === 'after') { text('s1', 'Home at the North Pole'); text('s2', `${plan.stops.length} stops, all done`); text('note', 'Merry Christmas! Santa and the reindeer are having cocoa.'); }
     else { text('s1', s.next.kind === 'hello' ? 'Off to meet the Space Station!' : s.next.kind === 'pole' ? 'Flying home' : `Next stop: ${s.next.name}`); text('s2', next ? `Next space hello in ${wait(next.t - t)}` : 'All the space hellos are done'); text('note', eve ? "Santa only stops when you're asleep. Sweet dreams!" : isNow ? 'Check your ISS Tracker 2. It shows the same Space Station!' : 'This is where the Space Station will be on Christmas Eve.'); }
-    if (drop) { const n = drop.c.name; text('s1', drop.state === 'fly' ? `Flying to ${n}` : drop.state === 'land' ? `Dropping presents in ${n}` : 'Back to work'); text('s2', drop.state === 'fly' ? `${mi(drop.left)} miles to go` : drop.state === 'land' ? 'Watch out below!' : 'Presents delivered'); }
+    if (drop) { const n = drop.c.name, b = drop.leg?.b || drop.legs[0].b, last = b === drop.c; text('s1', drop.state === 'stop' ? `Quick stop: ${b.name}` : drop.state !== 'land' && drop.state !== 'back' ? `Flying to ${b.name}` : drop.state === 'land' ? `Dropping presents in ${n}` : 'Back to work'); text('s2', drop.state === 'stop' ? `Next: ${drop.legs[drop.legs.indexOf(drop.leg) + 1].b.name}` : drop.state !== 'land' && drop.state !== 'back' ? last ? `${mi(drop.left ?? drop.legs[0].km)} miles to go` : `On the way to ${n}` : drop.state === 'land' ? 'Watch out below!' : 'Presents delivered'); }
     if (practice) text('note', "Santa's practice flight! This is where the Space Station will be on Christmas Eve.");
     if (PREVIEW) text('clock', new Date(t).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }));
   }
