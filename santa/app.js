@@ -1,7 +1,8 @@
-import { flightPlan, orbit, station, santa, groundKm, between, placeName, SPARE_ORBIT } from './flight.js';
+import { flightPlan, orbit, station, santa, groundKm, between, placeName, vec, POLE, SPARE_ORBIT } from './flight.js';
 import { play, unlock, ready } from './sounds.js';
 import { parse, find } from './cities.js';
 import { detour } from './detour.js';
+import { route, track, straight, hold, toward, facing, east } from './route.js';
 import { CREW } from './crew.js';
 import { sleigh3d, iss3d, spacewalk3d, ROOF } from './sleigh3d.js';
 const C = window.Cesium, $ = i => document.getElementById(i), q = new URLSearchParams(location.search), PREVIEW = false;
@@ -71,18 +72,23 @@ async function start() {
   let team = null, craft = null, walk = null, walked = false; spacewalk3d(sc, calm).then(m => { walk = m; }).catch(e => console.warn('3D astronauts:', e)); sleigh3d(sc, calm).then(m => { team = m; santaB.show = false; }).catch(e => console.warn('3D sleigh:', e)); iss3d(sc, calm).then(m => { craft = m; issB.show = false; }).catch(e => console.warn('3D station:', e));
 
   // ---------- camera: glides after whoever is picked; a drag hands it to the child
-  let mode = 'free', view = null, glideT = 0;
+  let mode = 'free', view = null, glideT = 0; const soft = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, trip = () => drop || practice;
   const wide = () => { const r = sc.canvas.clientWidth / sc.canvas.clientHeight; return r < 1 ? 1.95 / Math.max(r, .42) ** .72 : 1.5; };
   const heights = () => ({ santa: 7.6e6 * wide(), iss: 7.6e6 * wide(), earth: 1.32e7 * wide() });
-  function follow(m) { mode = m; for (const [id, k] of [['santaCard', 'santa'], ['issCard', 'iss'], ['earthBtn', 'earth']]) $(id).setAttribute('aria-pressed', String(k === m)); if (m !== 'free') { const c = cam.positionCartographic; view = { d: C.Cartesian3.normalize(cam.positionWC, new C.Cartesian3()), h: c.height }; } }
-  function glide(s, i) {
-    if (mode === 'free') return; const t = mode === 'iss' ? i : s, lat = mode === 'earth' ? t.lat * .5 : Math.max(-60, Math.min(82, t.lat));
-    const want = C.Cartesian3.normalize(C.Cartesian3.fromDegrees(t.lon, lat, 0), new C.Cartesian3()), tick = Math.min(4, (performance.now() - glideT) / 25), k = calm || speed > 100 ? 1 : 1 - (1 - (drop && mode === 'santa' ? .07 + .2 * Math.min(1, (performance.now() - drop.t0) / 1500) : .07)) ** tick, H = heights()[mode] * (drop && mode === 'santa' && drop.state !== 'back' ? .62 : 1);
-    glideT = performance.now(); if (C.Cartesian3.dot(view.d, want) < -.98) view.d.z += .3;                       // opposite side: go round, not through
-    C.Cartesian3.normalize(C.Cartesian3.lerp(view.d, want, k, view.d), view.d); view.h += (H - view.h) * k;
-    const g = C.Cartographic.fromCartesian(C.Cartesian3.multiplyByScalar(view.d, 6.4e6, new C.Cartesian3()));
-    cam.setView({ destination: C.Cartesian3.fromRadians(g.longitude, g.latitude, view.h) });
-    const H1 = sc.canvas.clientHeight, up = $('deck').offsetHeight - (sc.canvas.clientWidth < 700 && H1 > 640 ? 130 : 0); cam.lookDown(Math.atan(up / H1 * Math.tan(cam.frustum.fovy / 2)));   // centre him above the cards
+  function follow(m) { mode = m; for (const [id, k] of [['santaCard', 'santa'], ['issCard', 'iss'], ['earthBtn', 'earth']]) $(id).setAttribute('aria-pressed', String(k === m)); if (m !== 'free') { view = { d: C.Cartesian3.normalize(cam.positionWC, new C.Cartesian3()), u: C.Cartesian3.clone(cam.upWC), h: cam.positionCartographic.height, t0: performance.now() }; } }
+  const zoom = () => mode !== 'santa' ? 1 : drop ? drop.state === 'back' ? .85 : .62 : practice ? .74 : 1, below = () => { const { d, u } = view, x = d.x - u.x, y = d.y - u.y, l = Math.hypot(x, y) || 1; return [x / l, y / l]; };   // below: the side of the North Pole you are looking from
+  const viewLon = () => { const [x, y] = below(); return Math.atan2(y, x) * 180 / Math.PI; }, kmPerPx = z => 2 * heights().santa * z * Math.tan(cam.frustum.fovy / 2) / sc.canvas.clientHeight / 1e3;
+  function glide(s, i) {                                                          // eases in, follows the calm middle of his path, and rolls gently back to "north is up" instead of whipping round near the Pole
+    if (mode === 'free') return; const T = trip(), t = mode === 'iss' ? i : s, now = performance.now(), dt = Math.min(.1, (now - glideT) / 1e3), jump = calm || speed > 100, begin = soft((now - view.t0) / 1100), rate = mode === 'santa' && T ? 1.2 + 9 * soft((now - view.t0 - 600) / 2600) : .5 + 2.4 * begin, k = jump ? 1 : 1 - Math.exp(-dt * rate);
+    glideT = now; let want; const d = view.d, u = view.u, look = mode === 'santa' && T ? T.look : t, lat = mode === 'earth' ? t.lat * .5 : Math.max(-60, look.lat);
+    if (look === t && mode !== 'earth' && lat > 82) { const [x, y] = below(); want = new C.Cartesian3(x * .139, y * .139, .99); } else want = C.Cartesian3.normalize(C.Cartesian3.fromDegrees(look.lon, lat, 0), new C.Cartesian3());
+    if (C.Cartesian3.dot(d, want) < -.98) d.z += .3;                              // opposite side: go round, not through
+    C.Cartesian3.normalize(C.Cartesian3.lerp(d, want, k, d), d); view.h += (heights()[mode] * zoom() - view.h) * (jump ? 1 : 1 - Math.exp(-dt * 1.7 * begin));
+    const V = C.Cartesian3, flat = v => V.normalize(V.subtract(v, V.multiplyByScalar(d, V.dot(v, d), new V()), v), v), wide = Math.hypot(d.x, d.y); flat(u);
+    if (wide > .03) { const N = flat(new V(0, 0, 1)), off = Math.atan2(V.dot(V.cross(u, N, new V()), d), V.dot(u, N)), by = jump ? off : Math.max(-.9 * dt, Math.min(.9 * dt, off * (1 - Math.exp(-dt * 1.6)))) * Math.min(1, wide / .3); V.add(V.multiplyByScalar(u, Math.cos(by), new V()), V.multiplyByScalar(V.cross(d, u, new V()), Math.sin(by), new V()), u); }
+    const g = C.Cartographic.fromCartesian(V.multiplyByScalar(d, 6.4e6, new V())), destination = V.fromRadians(g.longitude, g.latitude, view.h), direction = V.negate(C.Ellipsoid.WGS84.geodeticSurfaceNormal(destination, new V()), new V()), up = V.normalize(V.subtract(u, V.multiplyByScalar(direction, V.dot(u, direction), new V()), new V()), new V());
+    cam.setView({ destination, orientation: { direction, up } });
+    const H1 = sc.canvas.clientHeight, over = $('deck').offsetHeight - (sc.canvas.clientWidth < 700 && H1 > 640 ? 130 : 0); cam.lookDown(Math.atan(over / H1 * Math.tan(cam.frustum.fovy / 2)));   // centre him above the cards
   }
   for (const e of ['pointerdown', 'wheel']) sc.canvas.addEventListener(e, () => mode !== 'free' && follow('free'), { passive: true });
   new C.ScreenSpaceEventHandler(sc.canvas).setInputAction(e => { const p = sc.pick(e.position); if (p?.id === 'santa') { follow('santa'); laugh(); speak('santa', 'Ho ho ho!'); tapSanta(); } if (p?.id === 'iss') { follow('iss'); speak('iss', 'Hello, Earth!'); } }, C.ScreenSpaceEventType.LEFT_CLICK);
@@ -104,7 +110,7 @@ async function start() {
   box.addEventListener('close', () => { if (box.returnValue !== 'ok') return; box.returnValue = ''; const n = $('names').value.trim().replace(/\s+/g, ' '); try { n ? localStorage.crewNames = n : localStorage.removeItem('crewNames'); } catch {} if (n) greet(n); else { shown = false; text('crew', CREW); } });
 
   // ---------- present drop-off: pick a city, and the team flies there, lands on a roof, Santa takes the bag down the chimney, and they go back to work
-  const cityBox = $('cityBox'), REST = 2.8, HOVER = ROOF.go, BACK = 5.5, DOWN = 2.4; let list = null, hits = [], drop = null, seen = [];
+  const cityBox = $('cityBox'), HOVER = ROOF.go, DOWN = 2.4, LAP = 5.4, km8 = z => 8 * kmPerPx(z); let list = null, hits = [], drop = null, seen = [];   // LAP: seconds for one circle
   async function askCity() {
     if (box.open || cityBox.open) return; unlock(); $('city').value = ''; showCities(); $('cityClear').hidden = !marks.length; cityBox.showModal(); $('city').focus();
     if (!list) try { text('cityHelp', 'Getting the map ready...'); const r = await fetch('cities.txt'); if (!r.ok) throw 0; list = parse(await r.text()); showCities(); } catch { text('cityHelp', "The city list didn't load. Check the Wi-Fi, then try again."); }
@@ -124,52 +130,74 @@ async function start() {
   }
   function unmark() { const m = marks.shift(); bills.remove(m.b); labels.remove(m.l); }
   $('cityClear').onclick = () => { if (drop) stopDrop(); while (marks.length) unmark(); cityBox.close(); };
+  const wideTurn = z => Math.max(420, Math.min(2100, (sc.canvas.clientWidth < 700 ? 88 : 120) * kmPerPx(z)));   // how wide his circles are, in km: the same size on every screen
+  function homeward(from, r) {                                                     // back to the North Pole, stopping the way he parks: turned toward you. Which way that is depends on the side he comes in from, so work it out twice
+    let lon = from.at.lon, h; for (let n = 0; n < 3; n++) { h = route(from, [], { at: POLE, dirs: facing(POLE, lon), run: r * .2 }, r, LAP); if (!h) return null; const p = h.pts.findLast(p => p[2] < .97); if (p) lon = C.Math.toDegrees(Math.atan2(p[1], p[0])); } return h;
+  }
   function deliver(c) {
-    cityBox.close(); if (practice) endPractice(); if (drop) stopDrop(); const t = now(), s = santa(plan, t), from = { lat: Math.min(s.lat, 89.9), lon: s.lon };
-    const via = calm ? [] : detour(from, c, seen), legs = []; let fly = 0; seen = [...via.map(v => v.name), ...seen].slice(0, 8);
-    [...via, c].forEach((b, i, all) => { const a = i ? all[i - 1] : from, km = groundKm(a, b), t0 = fly, t1 = t0 + (calm ? 2 : 3 + 4 * Math.min(1, km / 12000)); legs.push({ a, b, km, t0, t1 }); fly = b === c ? t1 : t1 + REST; });
-    drop = { c, legs, fly, t0: performance.now(), east: false, timers: [], phase: s.phase }; const later = (sec, f) => drop.timers.push(setTimeout(f, sec * 1e3));
-    follow('santa'); unlock(); speak('santa', via.length ? `Off to ${c.name}, the long way!` : `Off to ${c.name}!`, 2400);
-    for (const l of legs) { later(l.t0, () => play.bells(Math.max(1.5, l.t1 - l.t0 - (l.b === c ? 2.5 : .5)), .5)); if (l.b !== c) later(l.t1, () => speak('santa', l.b.say, REST * 1e3 - 200)); }
+    cityBox.close(); if (practice) endPractice(); if (drop) stopDrop(); follow('santa'); const t = now(), s = santa(plan, t), work = s.phase === 'flying', from = work ? { lat: s.lat, lon: s.lon } : POLE, E = east(c), W = E.map(x => -x);
+    const oneWay = false, via = calm ? [] : detour({ lat: Math.min(s.lat, 89.9), lon: s.lon }, c, seen), r = wideTurn(.62); seen = [...via.map(v => v.name), ...seen].slice(0, 8);
+    const go = calm ? null : route({ at: from, dirs: work ? [toward(from, santa(plan, t + MIN))] : facing(from, viewLon()), run: r * .3 }, via, { at: c, dirs: oneWay ? [W] : [E, W], run: r, above: true }, r, LAP), wait = work || !go ? 0 : .9;   // lands flying left or right, level with the roof
+    const out = track(go ? [...hold(from, wait), ...go.pts] : straight(from, c, calm ? 2 : 6), LAP), fly = out.T, last = go ? go.dir : W, marks = (go?.marks || []).map(m => ({ stop: m.stop, in: m.in + wait, out: m.out + wait }));
+    const to = work ? santa(plan, t + (fly + HOVER + 8) * 1e3) : POLE, r2 = wideTurn(.85), home = calm ? null : work ? route({ at: c, dirs: [last], run: r2 * .8 }, [], { at: to, dirs: [toward(to, santa(plan, t + 9 * MIN))], run: r2 * .2 }, r2, LAP) : homeward({ at: c, dirs: [last], run: r2 * .8 }, r2), back = track(home ? home.pts : straight(c, to, calm ? 2 : 5), LAP);
+    drop = { c, out, back, marks, fly, side: last[0] * E[0] + last[1] * E[1] > 0 ? 0 : Math.PI, t0: performance.now(), east: false, timers: [], phase: s.phase, look: out.look(0), state: 'fly' }; const later = (sec, f) => drop.timers.push(setTimeout(f, sec * 1e3));
+    unlock(); speak('santa', via.length ? `Off to ${c.name}, the long way!` : `Off to ${c.name}!`, 2400); tour(marks, fly - 2.5, later);
     later(fly - 1.7, play.hooves);                                                // the hooves are loudest 1.7 s in: just as they land
     later(fly + ROOF.sink + .5, () => { mark(c); speak('santa', `Shhh! ${c.name} is asleep.`, 1500); });
     later(fly + ROOF.out, () => { play.hoho('merry'); speak('santa', 'Ho ho ho! Merry Christmas!', 3600); }); later(fly + HOVER - .5, () => play.bells(3.5, .6));
     later(fly + HOVER + .5, () => { text('bannerTitle', s.phase === 'before' ? `Practice drop-off in ${c.name}!` : `Presents dropped off in ${c.name}!`); text('bannerText', s.phase === 'before' ? 'Santa knows the way now. The real trip is on Christmas Eve.' : s.phase === 'flying' ? 'No peeking until Christmas morning.' : 'Merry Christmas!'); $('banner').hidden = false; $('note').hidden = true; });
-    later(fly + HOVER + BACK, stopDrop); wordT = 0; $('banner').hidden = $('note').hidden = true;
+    later(fly + HOVER + back.T + .1, stopDrop); wordT = 0; $('banner').hidden = $('note').hidden = true;
   }
-  function stopDrop() { if (!drop) return; drop.timers.forEach(clearTimeout); drop = null; gifts.forEach(g => { g.show = false; }); $('banner').hidden = true; $('note').hidden = false; helloOn = null; pathT = crumbT = wordT = 0; }
-  const ease = u => .5 - .5 * Math.cos(Math.PI * u);
+  function stopDrop() { if (!drop) return; drop.timers.forEach(clearTimeout); drop = null; if (view) view.t0 = performance.now(); sign(null); gifts.forEach(g => { g.show = false; }); $('banner').hidden = true; $('note').hidden = false; helloOn = null; pathT = crumbT = wordT = 0; }
+  function tour(marks, end, later) {                                              // bells on the way, a hello at each stop
+    let from = 0; for (const m of [...marks, { in: end }]) { const a = from, b = m.in; later(a, () => play.bells(Math.max(1.5, b - a - .4), .5)); if (m.stop) later(b + .35, () => speak('santa', m.stop.say, 3000)); from = m.out; }
+  }
+  const starB = bills.add({ image: star('#e9cf86'), imageId: 'star', width: 30, height: 30, show: false }), starL = labels.add({ font: '800 30px Archivo, Arial, sans-serif', style: C.LabelStyle.FILL_AND_OUTLINE, fillColor: C.Color.WHITE, outlineColor: C.Color.fromCssColorString('#0d1829'), outlineWidth: 8, horizontalOrigin: C.HorizontalOrigin.CENTER, verticalOrigin: C.VerticalOrigin.TOP, pixelOffset: new C.Cartesian2(0, 14), show: false });
+  function sign(marks, t) {                                                       // a gold star and the place's name pop up in the middle of his circle
+    const m = marks?.find(m => t > m.in - .7 && t < m.out + .5), k = m ? soft((t - m.in + .7) / .6) * soft((m.out + .5 - t) / .6) : 0; starB.show = starL.show = k > .02; if (!starB.show) return;
+    const n = m.stop.name.replace(/^the /, ''); starB.position = starL.position = at(m.stop, 30); starB.scale = k * (calm ? 1 : 1 + .08 * Math.sin(t * 6)); starL.scale = .58 * k; if (starL.text !== n) starL.text = n;
+  }
+  const trail = (p, t, step, keep = 1) => crumbs.forEach((c, i) => { const q = i < 42 * keep && p.back(t, (i + 6) * step); c.show = !!q; if (q) c.position = at(q, 330); });   // sparkles an even distance apart, so they never bunch up
   function dropFrame(s) {                                                         // where the sleigh is during a drop-off
-    const d = drop, t = (performance.now() - d.t0) / 1e3, leg = d.legs.find(l => t < l.t1 + REST) || d.legs.at(-1), out = Math.max(0, Math.min(1, (t - leg.t0) / (leg.t1 - leg.t0))), back = Math.max(0, Math.min(1, (t - d.fly - HOVER) / BACK)), where = u => back > 0 ? between(d.c, s, ease(Math.min(1, u))) : between(leg.a, leg.b, ease(Math.min(1, u)));
-    const u = back || out, p = where(u), q = d.next = where(u + .02), turn = ((q.lon - p.lon + 540) % 360) - 180; if (Math.abs(turn) > .01) d.east = turn > 0;
-    d.state = back > 0 ? 'back' : out < 1 ? 'fly' : leg.b === d.c ? 'land' : 'stop'; d.climb = Math.cos(Math.PI * u); d.leg = leg; d.left = leg.km * (1 - ease(out)); d.lift = d.state === 'land' ? Math.min(1, (t - d.fly) / .5, (d.fly + HOVER - t) / .4) : d.state === 'stop' ? .16 * Math.abs(Math.sin((t - leg.t1) * 5)) : 0;
-    const far = groundKm(d.c, s) > 3000;                                          // a short hop back would squeeze the sparkles into one bar
-    crumbs.forEach((k, i) => { const v = u - (i + 2) * .011; k.show = u < 1 && v > 0 && (!back || far); if (k.show) k.position = at(where(v), 330); });
+    const d = drop, t = (performance.now() - d.t0) / 1e3, home = t >= d.fly + HOVER, p = home ? d.back : d.out, u = home ? t - d.fly - HOVER : Math.min(t, d.fly), spot = home ? null : d.marks.find(m => u < m.out), k = home && s.phase === 'flying' ? soft((u - p.T + 1.6) / 1.6) : 0, land = !home && t >= d.fly, T = t - d.fly, gone = T - HOVER;
+    let here = p.at(u); d.next = p.ahead(u); if (k > 0) { const a = between(here, s, k); d.next = { lat: d.next.lat + a.lat - here.lat, lon: d.next.lon + a.lon - here.lon }; here = a; }   // on Christmas Eve he has moved on a little: slip back into place
+    d.look = p.look(u); const turn = ((d.next.lon - here.lon + 540) % 360) - 180; if (Math.abs(turn) > .01) d.east = turn > 0;
+    d.state = home ? 'back' : land ? 'land' : spot && u > spot.in ? 'stop' : 'fly'; d.to = spot?.stop || d.c; d.after = home ? null : d.marks[d.marks.indexOf(spot) + 1]?.stop || d.c; d.left = home ? 0 : p.gone(spot ? spot.in : p.T) - p.gone(u); d.climb = soft(1 - u / 2.6) - soft(1 - (p.T - u) / 2.6); d.lift = land ? Math.min(1, T / .5, -gone / .4) : 0; d.rise = home ? 0 : soft((T + 4.6) / 2);
+    trail(p, u, km8(home ? .85 : .62), 1 - 1.5 * d.rise); sign(home ? null : d.marks, u);
     gifts.forEach((g, i) => { const g0 = t - d.fly - .5 - i * .42, f = Math.min(1, g0 / 1.5); g.show = d.state === 'land' && g0 > 0; if (!g.show) return; if (team) { g.show = false; return; } const x = (i % 2 ? 1 : -1) * (12 + 13 * Math.ceil(i / 2)); g.position = at(d.c, 30); g.pixelOffset = new C.Cartesian2(x * f + (calm ? 0 : 5 * Math.sin(g0 * 5 + i) * (1 - f)), -66 + 52 * f); });
-    const T = t - d.fly, land = d.state === 'land', gone = T - HOVER; d.lap = d.state === 'stop' && !calm ? Math.min(1, (t - leg.t1) / REST) : null;
-    d.roof = leg.b !== d.c || T < -2.6 ? null : { at: at(d.c, 330), grow: gone > 0 ? Math.max(0, Math.min(1, (1.5 - gone) / .7)) : Math.min(1, (T + 2.6) / 1.1), down: calm ? +land : gone > 0 ? Math.max(0, 1 - gone / 3) : Math.min(1, Math.max(0, 1 + T / DOWN)), leaving: gone > 0, t: land ? T : null };
-    return p;
+    d.roof = T < -2.6 ? null : { at: at(d.c, 330), side: d.side, grow: gone > 0 ? Math.max(0, Math.min(1, (1.5 - gone) / .7)) : Math.min(1, (T + 2.6) / 1.1), down: calm ? +land : gone > 0 ? Math.max(0, 1 - gone / 3) : Math.min(1, Math.max(0, 1 + T / DOWN)), leaving: gone > 0, t: land ? T : null };
+    return here;
   }
 
   // ---------- practice flight: before Christmas Eve, plays one real meeting from the plan, sped up, then goes back to now
   let turn = 0; const evening = Math.max(0, plan.hellos.findIndex(h => h.t > plan.start + 15 * 60 * MIN));
-  function endPractice() { practice = null; realClock(); pathT = crumbT = wordT = 0; follow('iss'); }
-  $('practice').onclick = () => { if (practice) return endPractice(); stopDrop(); practice = plan.hellos[(evening + turn++) % plan.hellos.length]; setClock(practice.t - 11 * MIN, 30); pathT = crumbT = wordT = 0; ring(); follow('santa'); };
+  function endPractice(home) { practice.timers.forEach(clearTimeout); practice = null; realClock(); pathT = crumbT = wordT = 0; sign(null); $('banner').hidden = true; $('note').hidden = false; helloOn = null; if (home) { if (view) view.t0 = performance.now(); speak('santa', 'Home again! Cocoa time!', 3200); } else follow('iss'); }
+  // He leaves the North Pole, makes two surprise stops, swings in beside the real station's Christmas Eve path, flies along with it while the astronauts wave, and goes home.
+  $('practice').onclick = () => {
+    if (practice) return endPractice(); stopDrop(); follow('santa'); unlock();
+    const h = plan.hellos[(evening + turn++) % plan.hellos.length], FAST = 30, STAY = calm ? 12 : 14, beside = ms => { const a = station(sat, ms); return { lat: a.lat - 2.5, lon: a.lon }; }, t1 = h.t - STAY / 2 * FAST * 1e3, t2 = h.t + STAY / 2 * FAST * 1e3, A = beside(t1), B = beside(t2), r = wideTurn(.74);
+    const via = calm ? [] : detour({ lat: 89.9, lon: 0 }, A, seen, Math.random, true), v = groundKm(A, beside(t1 + 1e4)) / 10 * FAST / (2 * Math.PI * r / LAP), wait = 1.3; seen = [...via.map(x => x.name), ...seen].slice(0, 8);
+    const out = calm ? null : route({ at: POLE, dirs: facing(POLE, viewLon()), run: r * .3 }, via, { at: A, dirs: [toward(A, beside(t1 + 2e4))], run: r * .7, v }, r, LAP), home = calm ? null : homeward({ at: B, dirs: [toward(B, beside(t2 + 2e4))], run: r * .3, v }, r);
+    const a = [...hold(POLE, wait), ...(out ? out.pts : straight(POLE, A, 3))], b = Array.from({ length: STAY * 60 }, (_, i) => vec(beside(t1 + i / 60 * FAST * 1e3))), p = track([...a, ...b, ...(home ? home.pts : straight(B, POLE, 3))], LAP), meet = a.length / 60;
+    practice = { h, p, meet, leave: meet + STAY, marks: (out?.marks || []).map(m => ({ stop: m.stop, in: m.in + wait, out: m.out + wait })), t0: performance.now(), timers: [], look: p.look(0) }; setClock(t1 - meet * FAST * 1e3, FAST); pathT = crumbT = wordT = 0;
+    const later = (sec, f) => practice.timers.push(setTimeout(f, sec * 1e3)); play.hoho('plain'); speak('santa', 'Up, up and away!', 2400); tour(practice.marks, meet - 1, later); later(meet + STAY - .6, () => speak('santa', 'Bye, astronauts!', 2400)); later(meet + STAY, () => play.bells(4, .5));
+  };
 
   // ---------- every frame, and the slower words
   let helloOn = null, pathT = 0, crumbT = 0, wordT = 0; const jd = new C.JulianDate(); text('of', `of ${plan.hellos.length}`);
   function frame() {
-    if (practice && now() > practice.t + 7 * MIN) endPractice();
+    if (practice && (performance.now() - practice.t0) / 1e3 > practice.p.T + .2) endPractice(true);
     const t = now(), s = santa(plan, t), i = station(sat, t); if (!i) return;
     C.JulianDate.fromDate(new Date(t), jd); w.clock.currentTime = C.JulianDate.clone(jd);
+    if (practice) { const d = practice, u = (performance.now() - d.t0) / 1e3; Object.assign(s, d.p.at(u)); d.next = d.p.ahead(u); d.look = d.p.look(u); d.with = u > d.meet - .8 && u < d.leave - .2; d.climb = soft(1 - (u - 1.3) / 2.6) * soft(u) - soft(1 - (d.p.T - u) / 2.6); trail(d.p, u, km8(.74)); sign(d.marks, u); }
     const here = drop ? dropFrame(s) : s, sp = at(here, drop || s.phase === 'flying' ? 330 : 60), ip = new C.Cartesian3(i.x, i.y, i.z); santaB.position = sp; issB.position = ip;
-    const ahead = santa(plan, t + MIN), east = drop ? drop.east : ((ahead.lon - s.lon + 540) % 360) - 180 > .02, pose = calm || (!drop && s.phase !== 'flying') ? 0 : Math.floor(performance.now() / 260) % 2; santaB.setImage(`sleigh${pose}${+east}`, SLEIGH[pose][+east]);
+    const ahead = practice ? practice.next : santa(plan, t + MIN), east = drop ? drop.east : ((ahead.lon - s.lon + 540) % 360) - 180 > .02, pose = calm || (!drop && s.phase !== 'flying') ? 0 : Math.floor(performance.now() / 260) % 2; santaB.setImage(`sleigh${pose}${+east}`, SLEIGH[pose][+east]);
     if (Math.abs(t - pathT) > 20e3) { pathT = t; const p = []; for (let m = -12; m <= 78; m += 1.5) { const a = station(sat, t + m * MIN); if (a) p.push(new C.Cartesian3(a.x, a.y, a.z)); } orbitLine.positions = p; }
-    if (!drop && Math.abs(t - crumbT) > 4e3) { crumbT = t; crumbs.forEach((c, k) => { const u = t - (k + 1.5) * 1.6 * MIN; c.show = s.phase === 'flying' && u > plan.start; if (c.show) c.position = at(santa(plan, u), 330 + 14 * Math.sin(u / 7e4)); }); for (const p of pins) { p.b.show = p.s.t <= t; p.d.show = p.s.t > t; } }
+    if (!trip() && Math.abs(t - crumbT) > 4e3) { crumbT = t; crumbs.forEach((c, k) => { const u = t - (k + 1.5) * 1.6 * MIN; c.show = s.phase === 'flying' && u > plan.start; if (c.show) c.position = at(santa(plan, u), 330 + 14 * Math.sin(u / 7e4)); }); for (const p of pins) { p.b.show = p.s.t <= t; p.d.show = p.s.t > t; } }
     glide(here, i);
     const dist = C.Cartesian3.magnitude(cam.positionWC); gl.lightingFadeOutDistance = dist * .62; gl.lightingFadeInDistance = dist * 1.5; gl.nightFadeOutDistance = dist * .62; gl.nightFadeInDistance = dist * 2.6;   // same night look at every zoom
     const km = groundKm(s, i), side = !drop && s.phase === 'flying' ? Math.max(0, 1 - km / 1500) : 0, apart = Math.max(side, walk ? .7 * Math.min(1, walk.out * 1.6) : 0); santaB.pixelOffset = new C.Cartesian2(0, 40 * side - (drop ? 74 * drop.lift : 0)); issB.pixelOffset = new C.Cartesian2(0, -46 * side);   // meeting: one above the other
-    if (team) { const fly = drop ? drop.state === 'fly' || drop.state === 'back' : s.phase === 'flying'; team.frame(sp, at(drop ? drop.next : ahead, drop || s.phase === 'flying' ? 330 : 60), { fly, side: 18 * apart, climb: drop && fly ? drop.climb : 0, hi: !!walk && walk.out > .15, lap: drop?.lap, roof: drop?.roof }); }
+    if (team) { const fly = drop ? drop.state !== 'land' : s.phase === 'flying'; team.frame(sp, at(drop ? drop.next : ahead, drop || s.phase === 'flying' ? 330 : 60), { fly, path: !!trip(), side: 18 * apart, climb: fly && trip() ? trip().climb : 0, hi: !!walk && walk.out > .15, rise: drop?.rise || 0, beside: practice ? practice.with : !!walk && walk.out > .15, roof: drop?.roof }); }
     if (craft) { const n = station(sat, t + MIN) || i; craft.frame(ip, new C.Cartesian3(n.x, n.y, n.z), LIFT * apart); }
     if (walk) { walk.frame(ip, LIFT * apart, !drop && s.phase === 'flying' && km < WALK_KM); if (walk.out > .85 && !walked) { walked = true; speak('iss', 'Hi, Santa!'); } if (!walk.out) walked = false; }   // out before the hello, back in after it
     const near = !drop && s.phase === 'flying' && km < HELLO_KM && plan.hellos.find(h => Math.abs(h.t - t) < 8 * MIN) || null;
@@ -186,8 +214,11 @@ async function start() {
     if (s.phase === 'before') { text('s1', 'Packing the sleigh'); text('s2', `Takes off in ${wait(plan.start - t)}`); text('note', 'The Space Station is up there right now. Does your tracker match?'); }
     else if (s.phase === 'after') { text('s1', 'Home at the North Pole'); text('s2', `${plan.stops.length} stops, all done`); text('note', 'Merry Christmas! Santa and the reindeer are having cocoa.'); }
     else { text('s1', s.next.kind === 'hello' ? 'Off to meet the Space Station!' : s.next.kind === 'pole' ? 'Flying home' : `Next stop: ${s.next.name}`); text('s2', next ? `Next space hello in ${wait(next.t - t)}` : 'All the space hellos are done'); text('note', eve ? "Santa only stops when you're asleep. Sweet dreams!" : isNow ? 'Check your ISS Tracker 2. It shows the same Space Station!' : 'This is where the Space Station will be on Christmas Eve.'); }
-    if (drop) { const n = drop.c.name, b = drop.leg?.b || drop.legs[0].b, last = b === drop.c; text('s1', drop.state === 'stop' ? `Quick stop: ${b.name}` : drop.state !== 'land' && drop.state !== 'back' ? `Flying to ${b.name}` : drop.state === 'land' ? `On a roof in ${n}` : 'Back to work'); text('s2', drop.state === 'stop' ? `Next: ${drop.legs[drop.legs.indexOf(drop.leg) + 1].b.name}` : drop.state !== 'land' && drop.state !== 'back' ? last ? `${mi(drop.left ?? drop.legs[0].km)} miles to go` : `On the way to ${n}` : drop.state === 'land' ? 'Down the chimney he goes!' : 'Presents delivered'); }
-    if (practice) text('note', "Santa's practice flight! This is where the Space Station will be on Christmas Eve.");
+    if (drop) { const n = drop.c.name, b = drop.to.name, f = drop.state === 'fly'; text('s1', drop.state === 'stop' ? `Quick stop: ${b}` : f ? `Flying to ${b}` : drop.state === 'land' ? `On a roof in ${n}` : 'Back to work'); text('s2', drop.state === 'stop' ? `Next: ${drop.after.name}` : f ? drop.to === drop.c ? `${mi(drop.left)} miles to go` : `On the way to ${n}` : drop.state === 'land' ? 'Down the chimney he goes!' : 'Presents delivered'); }
+    if (practice) {
+      const d = practice, u = (performance.now() - d.t0) / 1e3, m = d.marks.find(m => u < m.out), at = m && u > m.in, more = m && d.marks[d.marks.indexOf(m) + 1]; text('note', "Santa's practice flight! This is where the Space Station will be on Christmas Eve.");
+      text('s1', at ? `Quick stop: ${m.stop.name}` : m ? `Flying to ${m.stop.name}` : u < d.meet ? 'Off to meet the Space Station!' : u < d.leave ? 'Flying with the Space Station' : 'Flying home'); text('s2', u < d.meet ? m ? `Next: ${at ? more ? more.stop.name : 'the Space Station' : more ? more.stop.name : 'the Space Station'}` : `${mi(d.p.gone(d.meet) - d.p.gone(u))} miles to go` : u < d.leave ? 'Wave to the astronauts!' : 'Time for cocoa');
+    }
     if (PREVIEW) text('clock', new Date(t).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }));
   }
   sc.preRender.addEventListener(frame);
