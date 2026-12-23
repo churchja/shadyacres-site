@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shady Acres Backyard Honey</title>
+<meta name="claude:search" content="Page for Shady Acres Backyard Honey, the small beekeeping operation of Shady Acres Ventures LLC in Evansville, Indiana. It describes the two backyard apiaries and a solar-powered hive monitor that weighs each hive and reads the temperature and humidity inside, with renders, a parts list and an interactive 3D model you can turn, see inside and pull apart. Warm honey-brown styling in the company site's look.">
+<meta name="description" content="Shady Acres Backyard Honey keeps two backyard apiaries in Evansville, Indiana, and is building a solar-powered hive monitor that weighs each hive and reads the temperature and humidity inside it.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f0c000'/%3E%3Cpath d='M21 10.5c-1.3-1.3-3-2-5-2-3 0-5 1.6-5 3.8 0 4.8 10 2.6 10 7.4 0 2.2-2.1 3.8-5.2 3.8-2.2 0-4.1-.8-5.3-2.2' fill='none' stroke='%2312171b' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Saira+Condensed:wght@500;600&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="Shady Acres Ventures LLC, home">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#f0c000"/><path d="M21 10.5c-1.3-1.3-3-2-5-2-3 0-5 1.6-5 3.8 0 4.8 10 2.6 10 7.4 0 2.2-2.1 3.8-5.2 3.8-2.2 0-4.1-.8-5.3-2.2" fill="none" stroke="#12171b" stroke-width="3" stroke-linecap="round"/></svg>
+      Shady Acres Ventures
+    </a>
+    <nav aria-label="Main">
+      <a href="index.html#products">GR Fuel Log</a>
+      <a href="index.html#lunara">Lunara</a>
+      <a href="index.html#solar">Solar miner</a>
+      <a href="index.html#speakers">Speakers</a>
+      <a href="honey.html" aria-current="page">Honey</a>
+      <a href="index.html#company">Company</a>
+      <a href="index.html#contact">Contact</a>
+      <a href="privacy.html">Privacy</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top" class="honey-page">
+  <section class="honey-hero">
+    <div class="wrap">
+      <div>
+        <p><a class="back" href="index.html#honey"><span aria-hidden="true">&larr;</span> Shady Acres Ventures</a></p>
+        <p class="kicker">Shady Acres Backyard Honey</p>
+        <h1>Honey from two backyard apiaries in Evansville</h1>
+        <p>Shady Acres Backyard Honey is our small beekeeping operation in Evansville, Indiana. We keep Langstroth hives in two apiaries, and we're building a solar-powered monitor that weighs each hive and reads the temperature and humidity inside it.</p>
+        <dl class="facts">
+          <div><dt>Apiaries</dt><dd>Two, in Evansville, Indiana</dd></div>
+          <div><dt>Hives</dt><dd>Langstroth, two deep boxes</dd></div>
+          <div><dt>Next colonies</dt><dd>Spring 2027</dd></div>
+        </dl>
+      </div>
+      <figure class="shot">
+        <img src="img/honey/hive-iso.png" width="600" height="740" alt="Render of a white two-box beehive standing on a two-board wooden scale, with a small solar panel on an orange stand on its roof.">
+        <figcaption>One of our hives with its monitor. A computer render, not a photo.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="band" id="apiaries">
+    <div class="wrap">
+      <p class="kicker honey-k">The apiaries</p>
+      <h2>Kept small, and kept close to home</h2>
+      <p class="lede">Each apiary is a backyard with room for a hive or two. We run them as a careful hobby that we're growing into a small honey business.</p>
+      <div class="cols">
+        <div class="card">
+          <h3>How we keep them</h3>
+          <p>The yards are kept bee-safe: an iron-based weed control on the lawn and horticultural vinegar on beds and the driveway, in place of sprays that harm bees.</p>
+          <p>The bees get fresh water from a watering station run by a small ESP32 controller we programmed ourselves. At harvest, the honey is warmed gently to 90 to 95&nbsp;&deg;F so it flows from the comb without overheating.</p>
+        </div>
+        <div class="card">
+          <h3>Where things stand</h3>
+          <p>We lost both colonies in the fall of 2026, and we don't yet know why. It's one of the reasons we're building the hive monitor: weight and temperature readings should show trouble sooner than a weekly look inside.</p>
+          <p>Two new colonies arrive from a southern Indiana bee supplier in late April or early May 2027, and the monitors are meant to be on the hives before then.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="monitor">
+    <div class="wrap">
+      <p class="kicker honey-k">Hive monitor</p>
+      <h2>A solar-powered node on the back of each hive</h2>
+      <div class="split">
+        <div>
+          <p class="lede">Each hive gets a small sensor node we're designing ourselves. It's a design for now: the parts are being ordered this winter, and we haven't built or tested it yet.</p>
+          <ul class="ticks">
+            <li><b>Hive weight.</b> The hive stands on a two-board scale with a load cell in each corner. Weight is meant to show the nectar flow in summer, how much honey is left in winter, and the sudden drop when a swarm leaves.</li>
+            <li><b>Inside the hive.</b> A temperature and humidity sensor hangs between the frames of the upper box in a printed pod with vents. A warm, steady reading should mean the bees are raising brood; damp air in winter is a warning.</li>
+            <li><b>Sun-powered.</b> A small solar panel on the roof charges a lithium cell in a weatherproof box. A temperature sensor on the cell is there so it isn't charged below freezing.</li>
+            <li><b>Low power.</b> The plan is for an ESP32 board to wake every few minutes, send its readings over Wi-Fi to our home server, and go back to sleep.</li>
+          </ul>
+          <a class="btn" href="#model">See it in 3D</a>
+        </div>
+        <figure class="shot">
+          <img src="img/honey/node-back.png" width="580" height="900" loading="lazy" alt="Render of the back of the hive: a grey weatherproof box on an orange bracket, with three cable glands along its bottom edge, mounted below the hand hold of the lower box. The hive sits on the wooden scale boards.">
+          <figcaption>The node box on the back of the lower hive box, with its cables leaving from the bottom so rain runs off. A computer render.</figcaption>
+        </figure>
+      </div>
+      <h3 class="parts-title">What's in it</h3>
+      <dl class="table">
+        <dt>Board</dt><dd>Seeed XIAO ESP32</dd>
+        <dt>Inside the hive</dt><dd>Sensirion SHT45 temperature and humidity sensor (Adafruit board)</dd>
+        <dt>Scale</dt><dd>Four half-bridge load cells and an HX711 weight unit (M5Stack scale kit)</dd>
+        <dt>Power</dt><dd>Voltaic 6&nbsp;V 2&nbsp;W solar panel, Adafruit bq24074 solar charger, one 18650 lithium-ion cell with a 10K thermistor</dd>
+        <dt>Enclosure</dt><dd>Hammond 1554 polycarbonate box with three PG-7 cable glands</dd>
+        <dt>Printed parts</dt><dd>Wall bracket, mounting plate, sensor pod, roof stand for the panel and load cell cups, in PETG</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="band" id="model">
+    <div class="wrap">
+      <p class="kicker honey-k">3D view</p>
+      <h2>Turn it round and look inside</h2>
+      <p class="lede">Drag to turn the hive, scroll or pinch to zoom, and right-drag or use two fingers to move it. The model is our design mock-up, so sizes are close but not final.</p>
+      <div class="viewer" id="viewer">
+        <div class="viewer-stage">
+          <canvas id="hv" role="img" aria-label="Interactive 3D model of the hive, its scale and the hive monitor node."></canvas>
+          <p class="viewer-msg" id="hv-msg">The 3D view loads when you reach it.</p>
+        </div>
+        <div class="viewer-panel">
+          <p class="viewer-h">Look at</p>
+          <div class="viewer-btns">
+            <button type="button" data-view="all">Whole hive</button>
+            <button type="button" data-view="node">Node box</button>
+            <button type="button" data-view="pod">Sensor pod</button>
+            <button type="button" data-view="scale">Scale</button>
+          </div>
+          <label class="viewer-row"><input id="hv-inside" type="checkbox"> See inside the hive and the box</label>
+          <label class="viewer-row">Pull apart <input id="hv-explode" type="range" min="0" max="1" step="0.01" value="0"></label>
+          <details class="viewer-parts"><summary>Parts to show</summary><div id="hv-groups"></div></details>
+        </div>
+      </div>
+      <noscript><p class="small">The 3D view needs JavaScript. The renders above show the same design.</p></noscript>
+    </div>
+  </section>
+
+  <section class="band" id="honey-contact">
+    <div class="wrap">
+      <h2>Questions about the bees?</h2>
+      <p class="lede">Email us at <a href="mailto:jason.a.church@shadyacres.my">jason.a.church@shadyacres.my</a>. We're happy to talk about the hives or the monitor.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>&copy; 2026 Shady Acres Ventures LLC. All rights reserved.</span>
+    <a href="privacy.html">Privacy policy</a>
+  </div>
+</footer>
+
+<script>
+"use strict";
+(function () {
+  const fig = document.getElementById("viewer"), canvas = document.getElementById("hv"), msg = document.getElementById("hv-msg");
+  let started = false;
+  function start() {
+    if (started) return; started = true;
+    msg.textContent = "Loading the 3D model\u2026";
+    const s = document.createElement("script"); s.src = "honey/hive-node-data.js";
+    s.onload = () => { try { init(window.HIVE_NODE); } catch (e) { msg.textContent = "The 3D view could not start in this browser."; console.error(e); } };
+    s.onerror = () => { msg.textContent = "The 3D model could not load. Try reloading the page."; };
+    document.head.appendChild(s);
+  }
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); start(); } }, {rootMargin: "400px"}).observe(fig);
+  } else start();
+
+  function init(DATA) {
+    const gl = canvas.getContext("webgl2", {antialias: true});
+    if (!gl) { msg.textContent = "This browser can't show 3D (WebGL 2 is missing). The renders above show the same design."; return; }
+    const bytes = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
+    const VS = `#version 300 es
+in vec3 q; in vec3 n; uniform mat4 vp; uniform vec3 qc; uniform vec3 qh; uniform vec3 off;
+out vec3 vn; out vec3 wp;
+void main() { wp = qc + qh * q + off; vn = n; gl_Position = vp * vec4(wp, 1.0); }`;
+    const FS = `#version 300 es
+precision highp float;
+in vec3 vn; in vec3 wp; uniform vec3 col; uniform float alpha; uniform vec3 eye; out vec4 o;
+void main() {
+  vec3 N = normalize(vn), V = normalize(eye - wp);
+  if (dot(N, V) < 0.0) N = -N;
+  vec3 L = normalize(vec3(0.35, -0.55, 0.85));
+  float d = 0.42 + 0.38 * max(dot(N, L), 0.0) + 0.24 * max(dot(N, V), 0.0);
+  float s = pow(max(dot(N, normalize(L + V)), 0.0), 40.0) * 0.18;
+  float a = alpha < 1.0 ? alpha + pow(1.0 - abs(dot(N, V)), 3.0) * 0.4 : 1.0;
+  o = vec4(col * d + s, a);
+}`;
+    function shader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+    const prog = gl.createProgram();
+    gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS));
+    gl.bindAttribLocation(prog, 0, "q"); gl.bindAttribLocation(prog, 1, "n"); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    const U = {}; for (const u of ["vp", "qc", "qh", "off", "col", "alpha", "eye"]) U[u] = gl.getUniformLocation(prog, u);
+
+    const meshes = DATA.meshes.map(ms => {
+      const v = new Int16Array(bytes(ms.v)), m = new Int8Array(bytes(ms.m));
+      const t = ms.w === 4 ? new Uint32Array(bytes(ms.t)) : new Uint16Array(bytes(ms.t));
+      const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.SHORT, true, 6, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, m, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 4, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, t, gl.STATIC_DRAW);
+      return {vao, count: t.length, type: ms.w === 4 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, qc: ms.c, qh: ms.h};
+    });
+    gl.bindVertexArray(null);
+    const items = DATA.items.map(it => ({mesh: meshes[it.s], n: it.n, g: it.g, c: it.c, e: it.e}));
+
+    const shown = {}, box = document.getElementById("hv-groups");
+    for (const g of DATA.groups) {
+      shown[g.k] = true;
+      const l = document.createElement("label"), c = document.createElement("input");
+      l.className = "viewer-row"; c.type = "checkbox"; c.checked = true;
+      c.onchange = () => { shown[g.k] = c.checked; draw(); };
+      l.appendChild(c); l.appendChild(document.createTextNode(" " + g.t)); box.appendChild(l);
+    }
+    const explode = document.getElementById("hv-explode"), inside = document.getElementById("hv-inside");
+    explode.oninput = draw; inside.onchange = draw;
+
+    // see-through when "See inside" is on
+    const GHOST = {hive: 0.14, lid: 0.16, box: 0.4};
+    const lo = DATA.lo, hi = DATA.hi;
+    const VIEWS = {
+      all:   {t: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2], az: 42, el: 16, d: 1.0},
+      node:  {t: [0, 290, 160], az: 62, el: 10, d: 0.34},
+      pod:   {t: [0, 60, 540], az: 30, el: 28, d: 0.3, inside: true},
+      scale: {t: [0, 0, 24], az: 30, el: 8, d: 0.85}
+    };
+    const diag = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+    const cam = {az: 42, el: 16, dist: 1, tx: 0, ty: 0, tz: 0};
+    function go(name) {
+      const v = VIEWS[name]; cam.az = v.az; cam.el = v.el; [cam.tx, cam.ty, cam.tz] = v.t;
+      const aspect = canvas.clientWidth / Math.max(canvas.clientHeight, 1);
+      cam.dist = 2.3 * diag * v.d * Math.max(1, 1.1 / aspect);
+      if (v.inside) inside.checked = true;
+      draw();
+    }
+    document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => go(b.dataset.view)));
+
+    function basis() {
+      const a = cam.az * Math.PI / 180, e = cam.el * Math.PI / 180;
+      const f = [Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e)];
+      const r = [-Math.sin(a), Math.cos(a), 0];
+      const u = [f[1] * r[2] - f[2] * r[1], f[2] * r[0] - f[0] * r[2], f[0] * r[1] - f[1] * r[0]];
+      return {f, r, u};
+    }
+    function viewProj(aspect) {
+      const {f, r, u} = basis(), t = [cam.tx, cam.ty, cam.tz];
+      const dist = cam.dist * (1 + 0.35 * +explode.value);
+      const eye = [t[0] + f[0] * dist, t[1] + f[1] * dist, t[2] + f[2] * dist];
+      const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      const view = [r[0], u[0], f[0], 0, r[1], u[1], f[1], 0, r[2], u[2], f[2], 0, -dot(r, eye), -dot(u, eye), -dot(f, eye), 1];
+      const fov = 28 * Math.PI / 180, k = 1 / Math.tan(fov / 2), near = Math.max(dist / 50, 1), far = dist * 6 + 4000;
+      const proj = [k / aspect, 0, 0, 0, 0, k, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0];
+      const out = new Float32Array(16);
+      for (let c = 0; c < 4; c++) for (let rw = 0; rw < 4; rw++) {
+        let s = 0; for (let i = 0; i < 4; i++) s += proj[i * 4 + rw] * view[c * 4 + i]; out[c * 4 + rw] = s; }
+      return {m: out, eye};
+    }
+
+    let queued = false;
+    function draw() { if (!queued) { queued = true; requestAnimationFrame(render); } }
+    function drawItem(it, ex, alpha) {
+      gl.bindVertexArray(it.mesh.vao);
+      gl.uniform3fv(U.qc, it.mesh.qc); gl.uniform3fv(U.qh, it.mesh.qh);
+      gl.uniform3f(U.off, it.e[0] * ex, it.e[1] * ex, it.e[2] * ex);
+      gl.uniform3fv(U.col, it.c); gl.uniform1f(U.alpha, alpha);
+      gl.drawElements(gl.TRIANGLES, it.mesh.count, it.mesh.type, 0);
+    }
+    function render() {
+      queued = false;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+      if (!w || !h) return;
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      gl.viewport(0, 0, w, h);
+      const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+      if (dark) gl.clearColor(0.118, 0.098, 0.071, 1); else gl.clearColor(0.98, 0.957, 0.902, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST); gl.useProgram(prog);
+      const {m, eye} = viewProj(w / h), ex = +explode.value, ghost = inside.checked;
+      gl.uniformMatrix4fv(U.vp, false, m); gl.uniform3fv(U.eye, eye);
+      const clear = [];
+      gl.disable(gl.BLEND); gl.depthMask(true);
+      for (const it of items) {
+        if (!shown[it.g]) continue;
+        if (ghost && GHOST[it.g]) { clear.push(it); continue; }
+        drawItem(it, ex, 1);
+      }
+      if (clear.length) {
+        gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+        for (const it of clear) drawItem(it, ex, GHOST[it.g]);
+        gl.depthMask(true); gl.disable(gl.BLEND);
+      }
+      gl.bindVertexArray(null);
+    }
+
+    // turning, moving and zooming
+    const pts = new Map(); let lastPinch = 0, lastMid = null;
+    function pan(dx, dy) {
+      const {r, u} = basis(), px = cam.dist * 2 * Math.tan(14 * Math.PI / 180) / canvas.clientHeight;
+      cam.tx -= (r[0] * dx - u[0] * dy) * px; cam.ty -= (r[1] * dx - u[1] * dy) * px; cam.tz -= (r[2] * dx - u[2] * dy) * px;
+    }
+    canvas.addEventListener("contextmenu", e => e.preventDefault());
+    canvas.addEventListener("pointerdown", e => { canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, {x: e.clientX, y: e.clientY, b: e.button, s: e.shiftKey}); lastPinch = 0; lastMid = null; });
+    canvas.addEventListener("pointermove", e => {
+      const p = pts.get(e.pointerId); if (!p) return;
+      const dx = e.clientX - p.x, dy = e.clientY - p.y;
+      if (pts.size === 1) {
+        if (p.b === 2 || p.s) pan(dx, dy);
+        else { cam.az -= dx * 0.4; cam.el = Math.max(-80, Math.min(85, cam.el + dy * 0.3)); }
+        p.x = e.clientX; p.y = e.clientY;
+      } else if (pts.size === 2) {
+        p.x = e.clientX; p.y = e.clientY;
+        const [a, b] = [...pts.values()], dd = Math.hypot(a.x - b.x, a.y - b.y), mid = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2};
+        if (lastPinch) cam.dist = Math.max(80, Math.min(6000, cam.dist * lastPinch / dd));
+        if (lastMid) pan(mid.x - lastMid.x, mid.y - lastMid.y);
+        lastPinch = dd; lastMid = mid;
+      }
+      draw();
+    });
+    const up = e => { pts.delete(e.pointerId); lastPinch = 0; lastMid = null; };
+    canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
+    canvas.addEventListener("wheel", e => { e.preventDefault(); cam.dist = Math.max(80, Math.min(6000, cam.dist * Math.exp(e.deltaY * 0.0012))); draw(); }, {passive: false});
+    if ("ResizeObserver" in window) new ResizeObserver(draw).observe(canvas); else window.addEventListener("resize", draw);
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+
+    msg.hidden = true;
+    go("all");
+  }
+})();
+</script>
+</body>
+</html>
