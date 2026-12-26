@@ -151,3 +151,6 @@ nav a[aria-current=page]{color:var(--amber)}
 .label-fig{margin:0;justify-self:center}
 .label-fig img{display:block;width:100%;max-width:320px;height:auto;filter:drop-shadow(0 6px 16px rgba(0,0,0,.25))}
 .honey-hero .shot img{max-height:640px;object-fit:cover;object-position:center 40%}
+.honey-band .reel video,.honey-page .reel video{border-color:var(--line);background:#1e1912}
+.honey-band .reel figcaption,.honey-page .reel figcaption{color:var(--muted)}
+.honey-jars{max-width:240px;margin-top:28px}
